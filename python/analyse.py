@@ -34,6 +34,66 @@ def regression(rows):
     return slope, intercept, r_squared, mean_x
 
 
+def chi_square_test(rows, slope, intercept):
+    """Test χ² sur les résidus pour vérifier l'hypothèse d'uniformité.
+    
+    Hypothèse nulle : les rencontres sont uniformes (observé = prévu)
+    Statistique χ² = Σ (observé - prévu)² / prévu
+    """
+    if not rows:
+        return 0.0, 0, 0
+    
+    chi_square = 0.0
+    degrees_of_freedom = len(rows) - 2  # -2 pour pente et ordonnée
+    
+    for expected, observed, _, _ in rows:
+        if expected > 0:
+            residual = observed - expected
+            chi_square += (residual ** 2) / expected
+    
+    return chi_square, degrees_of_freedom, len(rows)
+
+
+def analyze_residuals(rows, slope, intercept):
+    """Analyse détaillée des résidus.
+    
+    Returns:
+        dict: statistiques des résidus
+    """
+    if not rows:
+        return {}
+    
+    residuals = []
+    relative_errors = []
+    
+    for expected, observed, _, _ in rows:
+        residual = observed - expected
+        residuals.append(residual)
+        
+        if expected > 0:
+            relative_error = abs(residual) / expected
+            relative_errors.append((relative_error, expected, observed))
+    
+    if not residuals:
+        return {}
+    
+    # Statistiques de base
+    mean_residual = sum(residuals) / len(residuals)
+    residuals_squared = [r ** 2 for r in residuals]
+    variance = sum(residuals_squared) / len(residuals) - mean_residual ** 2
+    std_dev = variance ** 0.5 if variance > 0 else 0.0
+    
+    # Outliers par résidu relatif
+    relative_errors_sorted = sorted(relative_errors, key=lambda x: x[0], reverse=True)[:10]
+    
+    return {
+        'mean_residual': mean_residual,
+        'std_dev': std_dev,
+        'max_absolute_residual': max(abs(r) for r in residuals),
+        'top_outliers_relative': relative_errors_sorted
+    }
+
+
 def write_svg(rows, slope, intercept, path):
     width, height = 900, 650
     left, bottom = 80, 60
@@ -92,28 +152,78 @@ def main():
     parser = argparse.ArgumentParser(description="Analyse observé vs prévu")
     parser.add_argument("input")
     parser.add_argument("output", nargs="?", default="resultat.svg")
+    parser.add_argument("--chi2", action="store_true", help="Calculer le test statistique χ²")
+    parser.add_argument("--details", action="store_true", help="Afficher les détails des résidus")
     args = parser.parse_args()
+    
     rows = load_rows(args.input)
     if not rows:
         print("Aucune ligne valide dans %s" % args.input, file=sys.stderr)
         return 1
+    
+    # Régression linéaire
     slope, intercept, r_squared, mean_x = regression(rows)
+    
+    # Affichage des résultats de base
+    print("=" * 60)
+    print("RÉSULTATS DE RÉGRESSION LINÉAIRE")
+    print("=" * 60)
     print("points=%d" % len(rows))
     print("pente=%.6f" % slope)
     print("ordonnee=%.6f" % intercept)
     print("R2=%.6f" % r_squared)
     print("prevision_moyenne=%.3f" % mean_x)
+    
+    # Outliers par résidu absolu
     outliers = sorted(rows, key=lambda item: abs(item[1] - (slope * item[0] + intercept)), reverse=True)[:5]
+    print("\nTOP 5 OUTLIERS (résidu absolu) :")
     for expected, observed, source, target in outliers:
-        print("outlier=%s;%s prevision=%.3f observe=%.3f" % (source, target, expected, observed))
+        residual = observed - expected
+        print(f"  {source};{target}: prévu={expected:.3f}, observé={observed:.3f}, résidu={residual:+.3f}")
+    
+    # Test χ² si demandé
+    if args.chi2:
+        print("\n" + "=" * 60)
+        print("TEST STATISTIQUE χ² (Chi-deux)")
+        print("=" * 60)
+        chi_square, df, n = chi_square_test(rows, slope, intercept)
+        print(f"Statistique χ² = {chi_square:.4f}")
+        print(f"Degrés de liberté = {df}")
+        print(f"Nombre de points = {n}")
+        print(f"χ² par degré de liberté = {chi_square/df:.4f}")
+        print("\nInterprétation :")
+        print("  Si χ²/dof ≈ 1: bonne adéquation avec l'hypothèse d'uniformité")
+        print("  Si χ²/dof >> 1: rejet de l'hypothèse (biais de matchmaking)")
+        print("  Si χ²/dof << 1: sur-ajustement ou erreurs de mesure")
+    
+    # Analyse détaillée des résidus si demandé
+    if args.details:
+        residuals = analyze_residuals(rows, slope, intercept)
+        if residuals:
+            print("\n" + "=" * 60)
+            print("ANALYSE DÉTAILLÉE DES RÉSIDUS")
+            print("=" * 60)
+            print(f"Moyenne des résidus: {residuals['mean_residual']:.4f}")
+            print(f"Écart-type: {residuals['std_dev']:.4f}")
+            print(f"Résidu absolu maximal: {residuals['max_absolute_residual']:.4f}")
+            
+            print("\nTOP 10 OUTLIERS (erreur relative) :")
+            for rel_error, expected, observed in residuals['top_outliers_relative']:
+                print(f"  prévu={expected:.3f}, observé={observed:.3f}, erreur_rel={rel_error:.2%}")
+    
+    print("\n" + "=" * 60)
+    print("GÉNÉRATION GRAPHIQUE")
+    print("=" * 60)
     write_svg(rows, slope, intercept, args.output)
+    print(f"Graphique généré: {args.output}")
+    
     if args.output.endswith(".png"):
         if write_png(rows, slope, intercept, args.output):
-            print("png=%s" % args.output)
+            print(f"PNG généré avec matplotlib: {args.output}")
         else:
-            print("matplotlib absent, SVG ecrit: %s" % args.output)
-    else:
-        print("svg=%s" % args.output)
+            print(f"Matplotlib absent, seul le SVG est disponible")
+    
+    print("\nAnalyse terminée avec succès !")
     return 0
 
 
