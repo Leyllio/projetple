@@ -63,6 +63,15 @@ de champs peuvent être adaptés dans `JsonGameParser`.
 | `ple.archetype.sizes` | `1` | tailles des sous-decks (`1`, `1-8`, `1,2,4`) |
 | `ple.archetype.hex` | `false` | encode les cartes numériques en 4 hexadécimales (`0001`) |
 | `ple.deck.size` | `8` | nombre de cartes attendu par deck |
+| `ple.reducers` | auto | nombre fixe de reducers (override du calcul auto) |
+| `ple.reducer.bytes` | `268435456` | octets d'entrée visés par reducer (256 Mo) |
+| `ple.reducers.max` | `200` | plafond du nombre de reducers auto |
+| `ple.compress.intermediate` | `false` | compresse (gzip) les sorties intermédiaires de nettoyage |
+
+Le nombre de reducers est calculé automatiquement à partir de la taille d'entrée :
+`reducers = min(ple.reducers.max, ceil(octets / ple.reducer.bytes))`. Sur le master
+dataset (~20 Gio), cela produit ~84 reducers au lieu d'un seul, exploitant les 70 nœuds
+du cluster LSD. Les jobs `nodes` et `edges` du graphe sont soumis en parallèle.
 
 Exemple avec tous les archétypes (très coûteux sur le master dataset) :
 

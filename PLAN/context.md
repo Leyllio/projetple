@@ -14,7 +14,9 @@ Un écart important entre `observé` et `prévu` indique un biais de matchmaking
 
 ## Données
 
-- Master dataset : `/home/auber/data_12_11_2025.tgz` → `data/raw_data.json` (21,5 Go, ~35 M parties).
+- Datasets dans HDFS sur LSD : `/user/auber/data_ple/clash_royale/` :
+  `raw_data.json` (21,5 Go, ~35 M parties), `raw_data_10M.json`, `raw_data_1M.json`,
+  `raw_data_500K.json`, `raw_data_200K.json`, `raw_data_100K.json`.
 - `/home/auber/best_deck.json` (11 Mo) est un fichier agrégé, pas le master dataset.
 - Format JSONL, champs principaux : `date`, `game`, `mode`, `round`, `winner` (index 0/1 du gagnant), `players[2]` avec `utag`, `ctag`, `exp`, `deck`.
 - `deck` = 16 caractères hexadécimaux = 8 cartes codées sur 2 hex, ex. `00010512213c5b5c` → `00,01,05,12,21,3c,5b,5c`.

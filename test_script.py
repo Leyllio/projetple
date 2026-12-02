@@ -6,6 +6,22 @@ import sys
 import os
 import tempfile
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def hadoop_classpath():
+    """Récupère le classpath Hadoop, ou une chaîne vide s'il n'est pas disponible."""
+    try:
+        result = subprocess.run(
+            ["hadoop", "classpath"],
+            capture_output=True, text=True, check=True
+        )
+        return result.stdout.strip()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        print("ATTENTION: 'hadoop' introuvable, utilisation du jar seul comme classpath.")
+        return ""
+
+
 def run_test_sample():
     """Test sur l'échantillon de données"""
     print("=" * 70)
@@ -16,16 +32,23 @@ def run_test_sample():
     with tempfile.TemporaryDirectory() as tmpdir:
         output_dir = os.path.join(tmpdir, "out")
         
+        # Construire le classpath : classpath Hadoop + jar du projet
+        jar_path = os.path.join(SCRIPT_DIR, "target", "ple-projet.jar")
+        parts = [hadoop_classpath(), jar_path]
+        classpath = os.pathsep.join(part for part in parts if part)
+        
+        sample_path = os.path.join(SCRIPT_DIR, "data", "sample_raw.jsonl")
+        
         # Commande de test
         cmd = [
             "java", "-Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native",
-            "-cp", f"$({hadoop classpath}):target/ple-projet.jar",
+            "-cp", classpath,
             "ple.Main",
             "-Dmapreduce.framework.name=local",
             "-Dmapreduce.cluster.local.dir=" + os.path.join(tmpdir, "localdir"),
             "-Dple.archetype.sizes=1",
             "all",
-            "file:///net/travail/mpetry/mpetry/m2/ple/projetple/data/sample_raw.jsonl",
+            "file://" + sample_path,
             output_dir
         ]
         
@@ -69,6 +92,8 @@ def test_analysis_script():
 01;02;3;2;1;3;4;0.500
 """
     
+    analyse_script = os.path.join(SCRIPT_DIR, "python", "analyse.py")
+    
     with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as f:
         f.write(test_stats)
         temp_file = f.name
@@ -77,7 +102,7 @@ def test_analysis_script():
         # Tester le script de base
         print("\nTest sans options:")
         result = subprocess.run(
-            ["python3", "python/analyse.py", temp_file, "/tmp/test.svg"],
+            ["python3", analyse_script, temp_file, "/tmp/test.svg"],
             capture_output=True, text=True
         )
         print(result.stdout)
@@ -90,7 +115,7 @@ def test_analysis_script():
         # Tester avec l'option --chi2
         print("\nTest avec --chi2:")
         result = subprocess.run(
-            ["python3", "python/analyse.py", "--chi2", temp_file, "/tmp/test.svg"],
+            ["python3", analyse_script, "--chi2", temp_file, "/tmp/test.svg"],
             capture_output=True, text=True
         )
         print(result.stdout)
@@ -98,7 +123,7 @@ def test_analysis_script():
         # Tester avec l'option --details
         print("\nTest avec --details:")
         result = subprocess.run(
-            ["python3", "python/analyse.py", "--details", temp_file, "/tmp/test.svg"],
+            ["python3", analyse_script, "--details", temp_file, "/tmp/test.svg"],
             capture_output=True, text=True
         )
         print(result.stdout)
@@ -119,7 +144,8 @@ def main():
     print()
     
     # Vérifier que le jar existe
-    if not os.path.exists("target/ple-projet.jar"):
+    jar_path = os.path.join(SCRIPT_DIR, "target", "ple-projet.jar")
+    if not os.path.exists(jar_path):
         print("ERREUR: Jar non trouvé. Lancez 'mvn test package' d'abord.")
         sys.exit(1)
     

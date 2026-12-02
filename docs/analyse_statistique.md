@@ -137,11 +137,11 @@ Pour déterminer si un écart est statistiquement significatif :
 ### Étape 1 : Exécuter le Pipeline
 
 ```bash
-# Sur LSD, après extraction des données
+# Sur LSD, les données sont déjà dans HDFS
 hadoop jar ple-projet.jar ple.Main \
   -Dple.archetype.sizes=1 \
-  all file:///home/mpetry/projetPLE/data/data/raw_data.json \
-  /user/mpetry/projetPLE/out_full
+  all hdfs:///user/auber/data_ple/clash_royale/raw_data.json \
+  hdfs:///user/mpetry/projetPLE/out_full
 ```
 
 ### Étape 2 : Récupérer les Résultats

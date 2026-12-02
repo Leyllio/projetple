@@ -29,14 +29,23 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class StatsJob extends Configured implements Tool {
+    private static final String NALL_KEY = "ple.stats.nall";
+    private static final String FIELD_SEPARATOR = "\t";
+    private static final String PAIR_SEPARATOR = ";";
+    private static final String PREDICTION_FORMAT = "%.3f";
+    private static final String CACHE_LINK = "#nodes.tsv";
+    private static final String PART_PREFIX = "part-";
+    private static final int MIN_EDGE_COLUMNS = 4;
+    private static final int MIN_PAIR_COLUMNS = 2;
+    private static final int MIN_NODE_COLUMNS = 2;
+    private static final long MIN_TOTAL_OCCURRENCES = 1L;
+
     public StatsJob() {
     }
 
     public StatsJob(Configuration conf) {
         super(conf);
     }
-
-    public static final String NALL_KEY = "ple.stats.nall";
 
     public enum Counters {
         EDGE_LINES,
@@ -53,29 +62,33 @@ public final class StatsJob extends Configured implements Tool {
         @Override
         protected void setup(Context context) throws IOException {
             Configuration conf = context.getConfiguration();
-            totalOccurrences = conf.getLong(NALL_KEY, 1L);
+            totalOccurrences = conf.getLong(NALL_KEY, MIN_TOTAL_OCCURRENCES);
             URI[] cacheFiles = context.getCacheFiles();
             if (cacheFiles == null) {
                 return;
             }
             for (URI cached : cacheFiles) {
                 context.getCounter(Counters.CACHE_FILES).increment(1L);
-                URI clean;
-                try {
-                    clean = new URI(cached.getScheme(), cached.getAuthority(), cached.getPath(), null, null);
-                } catch (Exception exception) {
-                    throw new IOException(exception);
-                }
-                FileSystem fs = FileSystem.get(clean, conf);
-                try (FSDataInputStream stream = fs.open(new Path(clean));
-                     BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        String[] fields = line.split("\t", -1);
-                        if (fields.length >= 2) {
-                            nodeCounts.put(fields[0], Long.parseLong(fields[1]));
-                            context.getCounter(Counters.LOADED_NODES).increment(1L);
-                        }
+                loadCacheFile(conf, cached, context);
+            }
+        }
+
+        private void loadCacheFile(Configuration conf, URI cached, Context context) throws IOException {
+            URI clean;
+            try {
+                clean = new URI(cached.getScheme(), cached.getAuthority(), cached.getPath(), null, null);
+            } catch (Exception exception) {
+                throw new IOException(exception);
+            }
+            FileSystem fs = FileSystem.get(clean, conf);
+            try (FSDataInputStream stream = fs.open(new Path(clean));
+                 BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String[] fields = line.split(FIELD_SEPARATOR, -1);
+                    if (fields.length >= MIN_NODE_COLUMNS) {
+                        nodeCounts.put(fields[0], Long.parseLong(fields[1]));
+                        context.getCounter(Counters.LOADED_NODES).increment(1L);
                     }
                 }
             }
@@ -84,12 +97,12 @@ public final class StatsJob extends Configured implements Tool {
         @Override
         protected void map(LongWritable key, Text value, Context context) throws IOException, InterruptedException {
             context.getCounter(Counters.EDGE_LINES).increment(1L);
-            String[] columns = value.toString().split("\t", -1);
-            if (columns.length < 4) {
+            String[] columns = value.toString().split(FIELD_SEPARATOR, -1);
+            if (columns.length < MIN_EDGE_COLUMNS) {
                 return;
             }
-            String[] pair = columns[0].split(";", -1);
-            if (pair.length < 2) {
+            String[] pair = columns[0].split(PAIR_SEPARATOR, -1);
+            if (pair.length < MIN_PAIR_COLUMNS) {
                 return;
             }
             Long countU = nodeCounts.get(pair[0]);
@@ -99,9 +112,9 @@ public final class StatsJob extends Configured implements Tool {
                 return;
             }
             double prediction = (double) countU * (double) countV / (double) totalOccurrences;
-            String output = String.join(";", pair[0], pair[1], columns[1], columns[2], columns[3],
+            String output = String.join(PAIR_SEPARATOR, pair[0], pair[1], columns[1], columns[2], columns[3],
                     String.valueOf(countU), String.valueOf(countV),
-                    String.format(Locale.ROOT, "%.3f", prediction));
+                    String.format(Locale.ROOT, PREDICTION_FORMAT, prediction));
             context.write(new Text(output), NullWritable.get());
             context.getCounter(Counters.STATS_ROWS).increment(1L);
         }
@@ -111,29 +124,34 @@ public final class StatsJob extends Configured implements Tool {
         Configuration conf = getConf();
         FileSystem fs = nodesDir.getFileSystem(conf);
         long total = 0L;
-        FileStatus[] statuses = fs.listStatus(nodesDir, path -> path.getName().startsWith("part-"));
+        FileStatus[] statuses = fs.listStatus(nodesDir, path -> path.getName().startsWith(PART_PREFIX));
         try (FSDataOutputStream outputStream = fs.create(cacheFile, true);
              BufferedWriter writer = new BufferedWriter(
                      new OutputStreamWriter(outputStream, StandardCharsets.UTF_8))) {
             for (FileStatus status : statuses) {
-                try (FSDataInputStream stream = fs.open(status.getPath());
-                     BufferedReader reader = new BufferedReader(
-                             new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        String[] fields = line.split("\t", -1);
-                        if (fields.length < 2) {
-                            continue;
-                        }
-                        long count = Long.parseLong(fields[1]);
-                        total += count;
-                        writer.write(fields[0] + "\t" + count);
-                        writer.newLine();
-                    }
-                }
+                total += copyNodeFile(fs, status.getPath(), writer);
             }
         }
         return total;
+    }
+
+    private long copyNodeFile(FileSystem fs, Path path, BufferedWriter writer) throws IOException {
+        long subtotal = 0L;
+        try (FSDataInputStream stream = fs.open(path);
+             BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] fields = line.split(FIELD_SEPARATOR, -1);
+                if (fields.length < MIN_NODE_COLUMNS) {
+                    continue;
+                }
+                long count = Long.parseLong(fields[1]);
+                subtotal += count;
+                writer.write(fields[0] + FIELD_SEPARATOR + count);
+                writer.newLine();
+            }
+        }
+        return subtotal;
     }
 
     @Override
@@ -148,14 +166,14 @@ public final class StatsJob extends Configured implements Tool {
         Path output = new Path(args[2]);
         Path cacheFile = new Path(args[3]);
         long total = mergeNodes(nodesDir, cacheFile);
-        conf.setLong(NALL_KEY, Math.max(total, 1L));
+        conf.setLong(NALL_KEY, Math.max(total, MIN_TOTAL_OCCURRENCES));
         Job job = Job.getInstance(conf, "ple-stats");
         job.setJarByClass(StatsJob.class);
         job.setMapperClass(StatsMapper.class);
         job.setNumReduceTasks(0);
         job.setOutputKeyClass(Text.class);
         job.setOutputValueClass(NullWritable.class);
-        job.addCacheFile(new URI(cacheFile.toUri().toString() + "#nodes.tsv"));
+        job.addCacheFile(new URI(cacheFile.toUri().toString() + CACHE_LINK));
         FileInputFormat.addInputPath(job, edgesDir);
         FileOutputFormat.setOutputPath(job, output);
         return job.waitForCompletion(true) ? 0 : 1;

@@ -12,42 +12,59 @@ import ple.graph.GraphJob;
 import ple.stats.StatsJob;
 
 public final class Main extends Configured implements Tool {
+    private static final String CMD_CLEAN = "clean";
+    private static final String CMD_GRAPH = "graph";
+    private static final String CMD_STATS = "stats";
+    private static final String CMD_ALL = "all";
+
+    private static final String DIR_TMP_CLEAN = "tmp-clean";
+    private static final String DIR_TMP_GAMES = "tmp-games";
+    private static final String DIR_CLEAN = "clean";
+    private static final String DIR_NODES = "nodes";
+    private static final String DIR_EDGES = "edges";
+    private static final String DIR_STATS = "stats";
+    private static final String DIR_CACHE = "cache";
+    private static final String FILE_NODES_CACHE = "nodes.tsv";
+
+    private static final int USAGE_ERROR = 2;
+    private static final int ALL_ARG_COUNT = 2;
+
     @Override
     public int run(String[] args) throws Exception {
         if (args.length == 0) {
             usage();
-            return 2;
+            return USAGE_ERROR;
         }
         String command = args[0];
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
         switch (command) {
-            case "clean":
+            case CMD_CLEAN:
                 return ToolRunner.run(new CleaningJob(getConf()), rest);
-            case "graph":
+            case CMD_GRAPH:
                 return ToolRunner.run(new GraphJob(getConf()), rest);
-            case "stats":
+            case CMD_STATS:
                 return ToolRunner.run(new StatsJob(getConf()), rest);
-            case "all":
+            case CMD_ALL:
                 return runAll(rest);
             default:
                 usage();
-                return 2;
+                return USAGE_ERROR;
         }
     }
 
     private int runAll(String[] args) throws Exception {
-        if (args.length != 2) {
+        if (args.length != ALL_ARG_COUNT) {
             System.err.println("Usage: all <rawInput> <baseOutput>");
-            return 2;
+            return USAGE_ERROR;
         }
         Path base = new Path(args[1]);
-        String cleanTmp = new Path(base, "tmp-clean").toString();
-        String gamesTmp = new Path(base, "tmp-games").toString();
-        String clean = new Path(base, "clean").toString();
-        String nodes = new Path(base, "nodes").toString();
-        String edges = new Path(base, "edges").toString();
-        String stats = new Path(base, "stats").toString();
-        String cache = new Path(base, "cache/nodes.tsv").toString();
+        String cleanTmp = new Path(base, DIR_TMP_CLEAN).toString();
+        String gamesTmp = new Path(base, DIR_TMP_GAMES).toString();
+        String clean = new Path(base, DIR_CLEAN).toString();
+        String nodes = new Path(base, DIR_NODES).toString();
+        String edges = new Path(base, DIR_EDGES).toString();
+        String stats = new Path(base, DIR_STATS).toString();
+        String cache = new Path(new Path(base, DIR_CACHE), FILE_NODES_CACHE).toString();
         int code = ToolRunner.run(new CleaningJob(getConf()),
                 new String[]{args[0], cleanTmp, gamesTmp, clean});
         if (code != 0) {

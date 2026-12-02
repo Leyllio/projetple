@@ -16,32 +16,22 @@ scp target/ple-projet.jar mpetry@lsd:/home/mpetry/projetPLE/
 echo "Étape 3: Transfert des données d'exemple..."
 scp data/sample_raw.jsonl mpetry@lsd:/home/mpetry/projetPLE/
 
-# 4. Extraire le master dataset (nécessite kinit)
-echo "Étape 4: Extraction du master dataset (nécessite authentification Kerberos)..."
-echo "Veuillez exécuter manuellement sur LSD :"
-echo ""
-echo "  ssh mpetry@lsd"
-echo "  kinit"
-echo "  mkdir -p /home/mpetry/projetPLE/data"
-echo "  tar -xzf /home/auber/data_12_11_2025.tgz -C /home/mpetry/projetPLE/data"
+# 4. Données déjà disponibles dans HDFS (pas d'extraction locale nécessaire)
+echo "Étape 4: Les datasets sont déjà présents dans HDFS, aucun transfert de données nécessaire."
+echo "  Emplacement : /user/auber/data_ple/clash_royale/"
+echo "  Fichiers    : raw_data.json (21,5 Go, ~35M), raw_data_10M.json, raw_data_1M.json,"
+echo "                raw_data_500K.json, raw_data_200K.json, raw_data_100K.json"
 echo ""
 
-# 5. Mettre les données dans HDFS (optionnel)
-echo "Étape 5: Mise dans HDFS (optionnel, à faire manuellement si nécessaire)..."
+# 5. Lancer le pipeline (commande prête)
+echo "=== Commandes pour lancer le pipeline sur LSD ==="
 echo ""
-echo "  hadoop fs -mkdir -p /user/mpetry/projetPLE/input"
-echo "  hadoop fs -put -f /home/mpetry/projetPLE/data/data/raw_data.json /user/mpetry/projetPLE/input/"
-echo ""
-
-# 6. Lancer le pipeline complet (commande prêt)
-echo "=== Commande pour lancer le pipeline sur LSD ==="
-echo ""
-echo "Test sur petit échantillon :"
+echo "Dataset complet (HDFS) :"
 echo "java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \\"
 echo "  -cp \"\$(hadoop classpath):ple-projet.jar\" ple.Main \\"
-echo "  -Dmapreduce.framework.name=local \\"
-echo "  -Dmapreduce.cluster.local.dir=/home/mpetry/projetPLE/localdir \\"
 echo "  -Dple.archetype.sizes=1 \\"
-echo "  all file:///home/mpetry/projetPLE/data/data/raw_data.json file:///home/mpetry/projetPLE/out_test"
+echo "  all hdfs:///user/auber/data_ple/clash_royale/raw_data.json hdfs:///user/mpetry/projetPLE/out_full"
+echo ""
+echo "Ou via le script : sh run_pipeline.sh (voir DATA_SIZE dans le script)"
 echo ""
 echo "=== Fin du script de déploiement ==="

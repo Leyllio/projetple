@@ -2,17 +2,23 @@ package ple.common;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 public final class Archetypes {
+    private static final int HEX_DIGITS = 4;
+    private static final String HEX_FORMAT = "%0" + HEX_DIGITS + "x";
+    private static final String CARD_SEPARATOR = ",";
+
     private Archetypes() {
     }
 
     public static List<String> generate(String deckCsv, int[] sizes, boolean hex) {
         List<String> cards = new ArrayList<>();
         if (!deckCsv.isEmpty()) {
-            cards.addAll(Arrays.asList(deckCsv.split(",")));
+            cards.addAll(Arrays.asList(deckCsv.split(CARD_SEPARATOR)));
         }
         sortCards(cards);
         List<String> result = new ArrayList<>();
@@ -21,21 +27,25 @@ public final class Archetypes {
             if (!hasSize(Integer.bitCount(mask), sizes)) {
                 continue;
             }
-            StringBuilder key = new StringBuilder();
-            boolean first = true;
-            for (int index = 0; index < cards.size(); index++) {
-                if ((mask & (1 << index)) == 0) {
-                    continue;
-                }
-                if (!first && !hex) {
-                    key.append(',');
-                }
-                key.append(formatCard(cards.get(index), hex));
-                first = false;
-            }
-            result.add(key.toString());
+            result.add(archetypeKey(cards, mask, hex));
         }
         return result;
+    }
+
+    private static String archetypeKey(List<String> cards, int mask, boolean hex) {
+        StringBuilder key = new StringBuilder();
+        boolean first = true;
+        for (int index = 0; index < cards.size(); index++) {
+            if ((mask & (1 << index)) == 0) {
+                continue;
+            }
+            if (!first && !hex) {
+                key.append(CARD_SEPARATOR);
+            }
+            key.append(formatCard(cards.get(index), hex));
+            first = false;
+        }
+        return key.toString();
     }
 
     public static void sortCards(List<String> cards) {
@@ -62,7 +72,7 @@ public final class Archetypes {
             cards.clear();
             cards.addAll(sorted);
         } else {
-            java.util.Collections.sort(cards);
+            Collections.sort(cards);
         }
     }
 
@@ -79,16 +89,12 @@ public final class Archetypes {
         return first.compareTo(second) <= 0 ? first : second;
     }
 
-    public static int compare(String first, String second) {
-        return first.compareTo(second);
-    }
-
     private static String formatCard(String card, boolean hex) {
         if (!hex) {
             return card;
         }
         try {
-            return String.format(java.util.Locale.ROOT, "%04x", Integer.parseInt(card));
+            return String.format(Locale.ROOT, HEX_FORMAT, Integer.parseInt(card));
         } catch (NumberFormatException exception) {
             return card;
         }

@@ -26,18 +26,6 @@ public final class CountsWritable implements Writable {
         this.winV += other.winV;
     }
 
-    public long count() {
-        return count;
-    }
-
-    public long winU() {
-        return winU;
-    }
-
-    public long winV() {
-        return winV;
-    }
-
     @Override
     public void write(DataOutput out) throws IOException {
         out.writeLong(count);

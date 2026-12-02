@@ -19,9 +19,12 @@ import java.io.IOException;
 
 import ple.common.Config;
 import ple.common.GameRecord;
+import ple.common.JobUtil;
 import ple.common.JsonGameParser;
 
 public final class CleaningJob extends Configured implements Tool {
+    private static final String KEY_SEPARATOR = "\t";
+
     public CleaningJob() {
     }
 
@@ -43,10 +46,7 @@ public final class CleaningJob extends Configured implements Tool {
         @Override
         protected void setup(Context context) {
             Configuration conf = context.getConfiguration();
-            parser = new JsonGameParser(
-                    Config.getLong(conf, Config.TIME_WINDOW_MS, 5000L),
-                    Config.getLong(conf, Config.TIME_TOLERANCE_MS, 3000L),
-                    Config.getInt(conf, Config.DECK_SIZE, 8));
+            parser = new JsonGameParser(Config.timeWindow(conf), Config.timeTolerance(conf), Config.deckSize(conf));
         }
 
         @Override
@@ -65,18 +65,7 @@ public final class CleaningJob extends Configured implements Tool {
         @Override
         protected void reduce(Text key, Iterable<IntWritable> values, Context context)
                 throws IOException, InterruptedException {
-            int total = 0;
-            for (IntWritable value : values) {
-                total += value.get();
-            }
-            context.write(key, new IntWritable(total));
-        }
-    }
-
-    public static final class LineIdentityMapper extends Mapper<LongWritable, Text, Text, IntWritable> {
-        @Override
-        protected void map(LongWritable key, Text value, Context context) throws IOException, InterruptedException {
-            context.write(value, new IntWritable(1));
+            context.write(key, new IntWritable(sumInts(values)));
         }
     }
 
@@ -84,10 +73,7 @@ public final class CleaningJob extends Configured implements Tool {
         @Override
         protected void reduce(Text key, Iterable<IntWritable> values, Context context)
                 throws IOException, InterruptedException {
-            int total = 0;
-            for (IntWritable value : values) {
-                total += value.get();
-            }
+            int total = sumInts(values);
             if (total > 1) {
                 context.getCounter(Counters.EXACT_DUPLICATES).increment(total - 1L);
             }
@@ -95,41 +81,45 @@ public final class CleaningJob extends Configured implements Tool {
         }
     }
 
-    public static final class GameKeyMapper extends Mapper<LongWritable, Text, Text, Text> {
-        @Override
-        protected void map(LongWritable key, Text value, Context context) throws IOException, InterruptedException {
+    private abstract static class GameKeyMapperBase extends Mapper<LongWritable, Text, Text, Text> {
+        protected GameRecord canonicalRecord(Text value, Context context) {
             GameRecord record = GameRecord.fromLine(value.toString());
             if (record == null) {
                 context.getCounter(Counters.INVALID_RECORD).increment(1L);
+                return null;
+            }
+            return record.canonicalOrder();
+        }
+
+        protected Text gameKey(GameRecord record, long bucket) {
+            return new Text(record.playerA() + KEY_SEPARATOR + record.playerB() + KEY_SEPARATOR
+                    + record.round() + KEY_SEPARATOR + bucket);
+        }
+    }
+
+    public static final class GameKeyMapper extends GameKeyMapperBase {
+        @Override
+        protected void map(LongWritable key, Text value, Context context) throws IOException, InterruptedException {
+            GameRecord canonical = canonicalRecord(value, context);
+            if (canonical == null) {
                 return;
             }
-            GameRecord canonical = record.canonicalOrder();
             Text line = new Text(canonical.toLine());
             context.write(gameKey(canonical, canonical.bucketOne()), line);
             if (canonical.bucketTwo() != canonical.bucketOne()) {
                 context.write(gameKey(canonical, canonical.bucketTwo()), line);
             }
         }
-
-        private Text gameKey(GameRecord record, long bucket) {
-            return new Text(record.playerA() + "\t" + record.playerB() + "\t" + record.round() + "\t" + bucket);
-        }
     }
 
-    public static final class SingleGameKeyMapper extends Mapper<LongWritable, Text, Text, Text> {
+    public static final class SingleGameKeyMapper extends GameKeyMapperBase {
         @Override
         protected void map(LongWritable key, Text value, Context context) throws IOException, InterruptedException {
-            GameRecord record = GameRecord.fromLine(value.toString());
-            if (record == null) {
-                context.getCounter(Counters.INVALID_RECORD).increment(1L);
+            GameRecord canonical = canonicalRecord(value, context);
+            if (canonical == null) {
                 return;
             }
-            GameRecord canonical = record.canonicalOrder();
             context.write(gameKey(canonical, canonical.bucketOne()), new Text(canonical.toLine()));
-        }
-
-        private Text gameKey(GameRecord record, long bucket) {
-            return new Text(record.playerA() + "\t" + record.playerB() + "\t" + record.round() + "\t" + bucket);
         }
     }
 
@@ -155,6 +145,14 @@ public final class CleaningJob extends Configured implements Tool {
         }
     }
 
+    private static int sumInts(Iterable<IntWritable> values) {
+        int total = 0;
+        for (IntWritable value : values) {
+            total += value.get();
+        }
+        return total;
+    }
+
     @Override
     public int run(String[] args) throws Exception {
         if (args.length < 4) {
@@ -172,6 +170,8 @@ public final class CleaningJob extends Configured implements Tool {
         normalize.setMapOutputValueClass(IntWritable.class);
         FileInputFormat.addInputPath(normalize, new Path(args[0]));
         FileOutputFormat.setOutputPath(normalize, new Path(args[1]));
+        JobUtil.configureReducers(normalize, conf, new Path(args[0]));
+        JobUtil.configureIntermediateCompression(normalize, conf);
         if (!normalize.waitForCompletion(true)) {
             return 1;
         }
@@ -186,6 +186,8 @@ public final class CleaningJob extends Configured implements Tool {
         deduplicate.setMapOutputValueClass(Text.class);
         FileInputFormat.addInputPath(deduplicate, new Path(args[1]));
         FileOutputFormat.setOutputPath(deduplicate, new Path(args[2]));
+        JobUtil.configureReducers(deduplicate, conf, new Path(args[1]));
+        JobUtil.configureIntermediateCompression(deduplicate, conf);
         if (!deduplicate.waitForCompletion(true)) {
             return 1;
         }
@@ -200,6 +202,7 @@ public final class CleaningJob extends Configured implements Tool {
         finalDedup.setMapOutputValueClass(Text.class);
         FileInputFormat.addInputPath(finalDedup, new Path(args[2]));
         FileOutputFormat.setOutputPath(finalDedup, new Path(args[3]));
+        JobUtil.configureReducers(finalDedup, conf, new Path(args[2]));
         return finalDedup.waitForCompletion(true) ? 0 : 1;
     }
 

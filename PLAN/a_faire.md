@@ -2,18 +2,25 @@
 
 ## Reste à faire
 
-- [ ] Extraire le master dataset sur LSD sans écrire dans `/home/auber/` :
-  ```bash
-  ssh -o ForwardX11=no lsd
-  kinit
-  mkdir -p /home/mpetry/projetPLE/data
-  tar -xzf /home/auber/data_12_11_2025.tgz -C /home/mpetry/projetPLE/data
-  ```
-- [ ] Mettre `raw_data.json` dans HDFS (ou garder un chemin `file://` si le cluster n'est pas disponible) :
-  ```bash
-  hadoop fs -mkdir -p /user/mpetry/projetPLE/input
-  hadoop fs -put -f /home/mpetry/projetPLE/data/data/raw_data.json /user/mpetry/projetPLE/input/
-  ```
+### Livrables du sujet (PDF 3 pages) — à traiter juste après le benchmark 1M
+
+- [ ] **Rendu 2.b** : ajouter l'analyse théorique des performances attendues dans `report/rapport.md`
+  (complexité des maps, coût des shuffles/reducers, `2^8 - 1 = 255` archétypes avec `1-8`,
+  trois jobs de nettoyage, intérêt de la compression et du parallélisme).
+- [ ] **Rendu 2.c** : benchmark multi-tailles (`100K`, `200K`, `500K`, `1M`, `10M`, master) avec temps
+  d'exécution **et** compteurs d'E/S map/reduce (`Bytes Read`, `Bytes Written`, records) à insérer dans
+  `report/rapport.md`. Le rapport ne contient encore que l'échantillon de 123 points. A/B 1M en cours.
+- [ ] **Partie IV / rendu 2.d** : refaire l'analyse statistique sur le master dataset (35 M parties)
+  et conclure sur l'uniformité. Référence 100K : pente `7.647053`, R² `0.971616`, χ²/ddl ≈ `5197`
+  (rejet, dominé par les auto-matchs `u;u`).
+- [ ] **Rendu 3** : remplacer les valeurs d'échantillon dans `slides/slides.md`, transformer ce brouillon
+  en vraie présentation et préparer la soutenance orale (à faire par l'utilisateur).
+
+### Pipeline et données
+
+- [x] Datasets déjà présents dans HDFS sur LSD (aucune extraction nécessaire) :
+  `/user/auber/data_ple/clash_royale/` → `raw_data.json` (21,5 Go, ~35M parties),
+  `raw_data_10M.json`, `raw_data_1M.json`, `raw_data_500K.json`, `raw_data_200K.json`, `raw_data_100K.json`.
 - [ ] Recompiler et réuploader le jar après chaque modification Java :
   ```bash
   mvn test package
@@ -23,16 +30,14 @@
   ```bash
   hadoop jar /home/mpetry/projetPLE/ple-projet.jar ple.Main \
     -Dple.archetype.sizes=1 \
-    all /user/mpetry/projetPLE/input/raw_data.json /user/mpetry/projetPLE/out_full
+    all hdfs:///user/auber/data_ple/clash_royale/raw_data.json hdfs:///user/mpetry/projetPLE/out_full
   ```
-  Variante locale LSD si nécessaire :
+  Variante pour un échantillon (ex. 1M) :
   ```bash
   java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
     -cp "$(hadoop classpath):/home/mpetry/projetPLE/ple-projet.jar" ple.Main \
-    -Dmapreduce.framework.name=local \
-    -Dmapreduce.cluster.local.dir=/home/mpetry/projetPLE/localdir \
     -Dple.archetype.sizes=1 \
-    all file:///home/mpetry/projetPLE/data/data/raw_data.json file:///home/mpetry/projetPLE/out_full
+    all hdfs:///user/auber/data_ple/clash_royale/raw_data_1M.json hdfs:///user/mpetry/projetPLE/out_1M
   ```
 - [ ] Récupérer les sorties et lancer l'analyse :
   ```bash

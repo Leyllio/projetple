@@ -16,6 +16,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 public final class JsonGameParser {
@@ -28,6 +29,18 @@ public final class JsonGameParser {
     private static final Pattern ROUND_FIELD = Pattern.compile("(?i)(^round$|round.*id|match.*id|battle.*id)");
     private static final Pattern WIN_FIELD = Pattern.compile("(?i)(winner|win|result|outcome)");
     private static final Pattern HEX = Pattern.compile("^[0-9a-f]+$");
+    private static final Pattern WINNER_A = Pattern.compile("(1|p1|player1|a|true|first|winner1)");
+    private static final Pattern WINNER_B = Pattern.compile("(2|p2|player2|b|false|second|winner2)");
+
+    private static final int MAX_DECK_DEPTH = 6;
+    private static final int MAX_SCALAR_DEPTH = 8;
+    private static final int HEX_CHARS_PER_CARD = 2;
+    private static final long MILLIS_THRESHOLD = 100_000_000_000L;
+    private static final long SECONDS_THRESHOLD = 1_000_000_000L;
+    private static final long MILLIS_PER_SECOND = 1000L;
+    private static final String HEX_PREFIX = "0x";
+    private static final String ZERO = "0";
+    private static final String ONE = "1";
 
     private final ObjectMapper mapper;
     private final long window;
@@ -36,9 +49,9 @@ public final class JsonGameParser {
 
     public JsonGameParser(long window, long tolerance, int deckSize) {
         this.mapper = new ObjectMapper();
-        this.window = window > 0 ? window : 5000L;
+        this.window = window > 0 ? window : Config.DEFAULT_TIME_WINDOW_MS;
         this.tolerance = Math.max(0L, tolerance);
-        this.deckSize = deckSize > 0 ? deckSize : 8;
+        this.deckSize = deckSize > 0 ? deckSize : Config.DEFAULT_DECK_SIZE;
     }
 
     public GameRecord parse(String line) {
@@ -81,7 +94,7 @@ public final class JsonGameParser {
     }
 
     private void collectDecks(ObjectNode parent, List<DeckCandidate> found, int depth) {
-        if (depth > 6) {
+        if (depth > MAX_DECK_DEPTH) {
             return;
         }
         Iterator<Map.Entry<String, JsonNode>> fields = parent.fields();
@@ -126,15 +139,15 @@ public final class JsonGameParser {
     private List<String> decodeHexDeck(String raw) {
         List<String> cards = new ArrayList<>();
         String text = raw.trim().toLowerCase(Locale.ROOT);
-        if (text.startsWith("0x")) {
-            text = text.substring(2);
+        if (text.startsWith(HEX_PREFIX)) {
+            text = text.substring(HEX_PREFIX.length());
         }
         if (!HEX.matcher(text).matches()) {
             return cards;
         }
-        if (text.length() == deckSize * 2) {
-            for (int index = 0; index < text.length(); index += 2) {
-                cards.add(text.substring(index, index + 2));
+        if (text.length() == deckSize * HEX_CHARS_PER_CARD) {
+            for (int index = 0; index < text.length(); index += HEX_CHARS_PER_CARD) {
+                cards.add(text.substring(index, index + HEX_CHARS_PER_CARD));
             }
         } else if (text.length() == deckSize) {
             for (int index = 0; index < text.length(); index++) {
@@ -229,28 +242,28 @@ public final class JsonGameParser {
         return "";
     }
 
-    private java.util.Optional<String> findScalar(JsonNode node, Pattern pattern, int depth) {
-        if (depth > 8 || !(node instanceof ObjectNode)) {
-            return java.util.Optional.empty();
+    private Optional<String> findScalar(JsonNode node, Pattern pattern, int depth) {
+        if (depth > MAX_SCALAR_DEPTH || !(node instanceof ObjectNode)) {
+            return Optional.empty();
         }
         Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
         while (fields.hasNext()) {
             Map.Entry<String, JsonNode> entry = fields.next();
             if (pattern.matcher(entry.getKey()).find() && entry.getValue().isValueNode()) {
-                return java.util.Optional.of(entry.getValue().asText());
+                return Optional.of(entry.getValue().asText());
             }
         }
         fields = node.fields();
         while (fields.hasNext()) {
             JsonNode value = fields.next().getValue();
             if (value instanceof ObjectNode) {
-                java.util.Optional<String> found = findScalar(value, pattern, depth + 1);
+                Optional<String> found = findScalar(value, pattern, depth + 1);
                 if (found.isPresent()) {
                     return found;
                 }
             }
         }
-        return java.util.Optional.empty();
+        return Optional.empty();
     }
 
     private long[] buckets(String rawTime) {
@@ -268,11 +281,11 @@ public final class JsonGameParser {
         }
         try {
             long number = Long.parseLong(value);
-            if (number > 100000000000L) {
+            if (number > MILLIS_THRESHOLD) {
                 return number;
             }
-            if (number > 1000000000L) {
-                return number * 1000L;
+            if (number > SECONDS_THRESHOLD) {
+                return number * MILLIS_PER_SECOND;
             }
             return number;
         } catch (NumberFormatException ignored) {
@@ -293,31 +306,32 @@ public final class JsonGameParser {
     }
 
     private int winnerOf(JsonNode root, String playerA, String playerB, boolean zeroBased) {
-        java.util.Optional<String> raw = findScalar(root, WIN_FIELD, 0);
-        if (raw.isPresent()) {
-            String value = raw.get().trim().toLowerCase(Locale.ROOT);
-            if (zeroBased) {
-                if (value.equals("0")) {
-                    return 1;
-                }
-                if (value.equals("1")) {
-                    return 2;
-                }
+        Optional<String> raw = findScalar(root, WIN_FIELD, 0);
+        if (!raw.isPresent()) {
+            return GameRecord.WINNER_NONE;
+        }
+        String value = raw.get().trim().toLowerCase(Locale.ROOT);
+        if (zeroBased) {
+            if (value.equals(ZERO)) {
+                return GameRecord.WINNER_A;
             }
-            if (value.matches("(1|p1|player1|a|true|first|winner1)")) {
-                return 1;
-            }
-            if (value.matches("(2|p2|player2|b|false|second|winner2)")) {
-                return 2;
-            }
-            if (value.equals(playerA.toLowerCase(Locale.ROOT))) {
-                return 1;
-            }
-            if (value.equals(playerB.toLowerCase(Locale.ROOT))) {
-                return 2;
+            if (value.equals(ONE)) {
+                return GameRecord.WINNER_B;
             }
         }
-        return 0;
+        if (WINNER_A.matcher(value).matches()) {
+            return GameRecord.WINNER_A;
+        }
+        if (WINNER_B.matcher(value).matches()) {
+            return GameRecord.WINNER_B;
+        }
+        if (value.equals(playerA.toLowerCase(Locale.ROOT))) {
+            return GameRecord.WINNER_A;
+        }
+        if (value.equals(playerB.toLowerCase(Locale.ROOT))) {
+            return GameRecord.WINNER_B;
+        }
+        return GameRecord.WINNER_NONE;
     }
 
     private static final class DeckCandidate {

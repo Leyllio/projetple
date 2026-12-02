@@ -8,25 +8,52 @@ public final class Config {
     public static final String ARCHETYPE_SIZES = "ple.archetype.sizes";
     public static final String ARCHETYPE_HEX = "ple.archetype.hex";
     public static final String DECK_SIZE = "ple.deck.size";
+    public static final String REDUCERS = "ple.reducers";
+    public static final String REDUCER_BYTES = "ple.reducer.bytes";
+    public static final String MAX_REDUCERS = "ple.reducers.max";
+    public static final String COMPRESS_INTERMEDIATE = "ple.compress.intermediate";
+
+    public static final long DEFAULT_TIME_WINDOW_MS = 5000L;
+    public static final long DEFAULT_TIME_TOLERANCE_MS = 3000L;
+    public static final int DEFAULT_DECK_SIZE = 8;
+    public static final String DEFAULT_ARCHETYPE_SIZES = "1";
+    public static final int MIN_ARCHETYPE_SIZE = 1;
+    public static final int MAX_ARCHETYPE_SIZE = 8;
 
     private Config() {
     }
 
-    public static long getLong(Configuration conf, String key, long defaultValue) {
+    private static long getLong(Configuration conf, String key, long defaultValue) {
         return conf.getLong(key, defaultValue);
     }
 
-    public static boolean getBoolean(Configuration conf, String key, boolean defaultValue) {
+    private static boolean getBoolean(Configuration conf, String key, boolean defaultValue) {
         return conf.getBoolean(key, defaultValue);
     }
 
-    public static int getInt(Configuration conf, String key, int defaultValue) {
+    private static int getInt(Configuration conf, String key, int defaultValue) {
         return conf.getInt(key, defaultValue);
     }
 
+    public static long timeWindow(Configuration conf) {
+        return getLong(conf, TIME_WINDOW_MS, DEFAULT_TIME_WINDOW_MS);
+    }
+
+    public static long timeTolerance(Configuration conf) {
+        return getLong(conf, TIME_TOLERANCE_MS, DEFAULT_TIME_TOLERANCE_MS);
+    }
+
+    public static int deckSize(Configuration conf) {
+        return getInt(conf, DECK_SIZE, DEFAULT_DECK_SIZE);
+    }
+
+    public static boolean archetypeHex(Configuration conf) {
+        return getBoolean(conf, ARCHETYPE_HEX, false);
+    }
+
     public static int[] archetypeSizes(Configuration conf) {
-        String raw = conf.get(ARCHETYPE_SIZES, "1").trim();
-        boolean[] selected = new boolean[9];
+        String raw = conf.get(ARCHETYPE_SIZES, DEFAULT_ARCHETYPE_SIZES).trim();
+        boolean[] selected = new boolean[MAX_ARCHETYPE_SIZE + 1];
         String[] parts = raw.split(",");
         for (String part : parts) {
             String token = part.trim();
@@ -38,13 +65,13 @@ public final class Config {
                 int from = Integer.parseInt(token.substring(0, dash).trim());
                 int to = Integer.parseInt(token.substring(dash + 1).trim());
                 for (int i = from; i <= to; i++) {
-                    if (i >= 1 && i <= 8) {
+                    if (i >= MIN_ARCHETYPE_SIZE && i <= MAX_ARCHETYPE_SIZE) {
                         selected[i] = true;
                     }
                 }
             } else {
                 int size = Integer.parseInt(token);
-                if (size >= 1 && size <= 8) {
+                if (size >= MIN_ARCHETYPE_SIZE && size <= MAX_ARCHETYPE_SIZE) {
                     selected[size] = true;
                 }
             }
@@ -57,13 +84,13 @@ public final class Config {
         }
         int[] result = new int[total];
         int index = 0;
-        for (int i = 1; i <= 8; i++) {
+        for (int i = MIN_ARCHETYPE_SIZE; i <= MAX_ARCHETYPE_SIZE; i++) {
             if (selected[i]) {
                 result[index++] = i;
             }
         }
         if (result.length == 0) {
-            return new int[]{1};
+            return new int[]{MIN_ARCHETYPE_SIZE};
         }
         return result;
     }

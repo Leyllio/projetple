@@ -123,7 +123,8 @@ python3 python/analyse.py --chi2 --details stats_full.csv resultat_final.svg
 | `raw_data_200K.json` | 111 Mo | ~200K | 10-15 min | Validation |
 | `raw_data_500K.json` | 285 Mo | ~500K | 20-30 min | Test intermédiaire |
 | `raw_data_1M.json` | 573 Mo | ~1M | 30-60 min | **Recommandé** |
-| `raw_data.json` | 21 Go | ~35M | 2-4 heures | Production |
+| `raw_data_10M.json` | ~5,7 Go | ~10M | 1-2 heures | Test à grande échelle |
+| `raw_data.json` | 21,5 Go | ~35M | 2-4 heures | Production |
 
 ---
 

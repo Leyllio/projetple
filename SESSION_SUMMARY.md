@@ -95,21 +95,17 @@ python3 python/analyse.py --chi2 --details stats.csv resultat.svg
 
 ### Critiques
 1. **SSH sur LSD** : Se connecter et authentifier (kinit)
-2. **Extraction des données** : 
-   ```bash
-   tar -xzf /home/auber/data_12_11_2025.tgz -C /home/mpetry/projetPLE/data
-   ```
-3. **Mise dans HDFS** (optionnel) :
-   ```bash
-   hadoop fs -put -f data/data/raw_data.json /user/mpetry/projetPLE/input/
-   ```
-4. **Lancement du pipeline** :
+2. **Données déjà disponibles dans HDFS** : `/user/auber/data_ple/clash_royale/`
+   (`raw_data.json` 21,5 Go, `raw_data_10M.json`, `raw_data_1M.json`, `raw_data_500K.json`,
+   `raw_data_200K.json`, `raw_data_100K.json`) — aucune extraction ni copie nécessaire.
+3. **Lancement du pipeline** (dataset complet) :
    ```bash
    java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
      -cp "$(hadoop classpath):ple-projet.jar" ple.Main \
      -Dple.archetype.sizes=1 \
-     all file:///home/mpetry/projetPLE/data/data/raw_data.json /home/mpetry/projetPLE/out_full
+     all hdfs:///user/auber/data_ple/clash_royale/raw_data.json hdfs:///user/mpetry/projetPLE/out_full
    ```
+   Ou via `sh run_pipeline.sh` (choisir `DATA_SIZE` : `100K`, `200K`, `500K`, `1M`, `10M`, vide = full).
 
 ### Importance Moyenne
 5. **Analyse des résultats** :

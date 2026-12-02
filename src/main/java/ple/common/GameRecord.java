@@ -1,6 +1,22 @@
 package ple.common;
 
 public final class GameRecord {
+    public static final int WINNER_NONE = 0;
+    public static final int WINNER_A = 1;
+    public static final int WINNER_B = 2;
+
+    private static final int FIELD_COUNT = 9;
+    private static final int INDEX_PLAYER_A = 0;
+    private static final int INDEX_PLAYER_B = 1;
+    private static final int INDEX_DECK_A = 2;
+    private static final int INDEX_DECK_B = 3;
+    private static final int INDEX_ROUND = 4;
+    private static final int INDEX_TIME = 5;
+    private static final int INDEX_WINNER = 6;
+    private static final int INDEX_BUCKET_ONE = 7;
+    private static final int INDEX_BUCKET_TWO = 8;
+    private static final String FIELD_SEPARATOR = "\t";
+
     private final String playerA;
     private final String playerB;
     private final String deckA;
@@ -32,19 +48,27 @@ public final class GameRecord {
     }
 
     public static GameRecord fromLine(String line) {
-        String[] fields = line.split("\t", -1);
-        if (fields.length < 9) {
+        String[] fields = line.split(FIELD_SEPARATOR, -1);
+        if (fields.length < FIELD_COUNT) {
             return null;
         }
-        return new GameRecord(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5],
-                parseInt(fields[6]), parseLong(fields[7]), parseLong(fields[8]));
+        return new GameRecord(
+                fields[INDEX_PLAYER_A],
+                fields[INDEX_PLAYER_B],
+                fields[INDEX_DECK_A],
+                fields[INDEX_DECK_B],
+                fields[INDEX_ROUND],
+                fields[INDEX_TIME],
+                parseInt(fields[INDEX_WINNER]),
+                parseLong(fields[INDEX_BUCKET_ONE]),
+                parseLong(fields[INDEX_BUCKET_TWO]));
     }
 
     private static int parseInt(String value) {
         try {
             return Integer.parseInt(value.trim());
         } catch (RuntimeException exception) {
-            return 0;
+            return WINNER_NONE;
         }
     }
 
@@ -57,7 +81,7 @@ public final class GameRecord {
     }
 
     public String toLine() {
-        return String.join("\t", playerA, playerB, deckA, deckB, round, time,
+        return String.join(FIELD_SEPARATOR, playerA, playerB, deckA, deckB, round, time,
                 String.valueOf(winner), String.valueOf(bucketOne), String.valueOf(bucketTwo));
     }
 
@@ -65,8 +89,9 @@ public final class GameRecord {
         if (playerA.compareTo(playerB) <= 0) {
             return this;
         }
+        int swappedWinner = winner == WINNER_A ? WINNER_B : (winner == WINNER_B ? WINNER_A : WINNER_NONE);
         return new GameRecord(playerB, playerA, deckB, deckA, round, time,
-                winner == 1 ? 2 : (winner == 2 ? 1 : 0), bucketOne, bucketTwo);
+                swappedWinner, bucketOne, bucketTwo);
     }
 
     public String playerA() {
@@ -87,10 +112,6 @@ public final class GameRecord {
 
     public String round() {
         return round;
-    }
-
-    public String time() {
-        return time;
     }
 
     public int winner() {

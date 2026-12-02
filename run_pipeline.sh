@@ -2,12 +2,12 @@
 # Script d'exécution du pipeline sur LSD (avec HDFS)
 
 # Variables - CHOISISSEZ VOTRE ÉCHANTILLON
-DATA_SIZE="1M"  # Options : 100K, 1M, 500K, 100K, 200K, ou vide pour le full dataset
+DATA_SIZE="1M"  # Options : 100K, 200K, 500K, 1M, 10M, ou vide pour le full dataset
 
 INPUT_FILE="/user/auber/data_ple/clash_royale/raw_data_${DATA_SIZE}.json"
 if [ "$DATA_SIZE" = "" ]; then
     INPUT_FILE="/user/auber/data_ple/clash_royale/raw_data.json"
-    echo "⚠️  ATTENTION : Utilisation du dataset complet (21 Go, ~35M parties)"
+    echo "⚠️  ATTENTION : Utilisation du dataset complet (21,5 Go, ~35M parties)"
     echo "   Cela peut prendre plusieurs heures !"
 else
     SIZE_DISPLAY=$(hdfs dfs -du -h "$INPUT_FILE" | awk '{print $1}')

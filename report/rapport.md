@@ -14,7 +14,7 @@ L'analyse porte d'abord sur les cartes individuelles (`ple.archetype.sizes=1`), 
 
 ## 2. Données
 
-Le master dataset est `data/raw_data.json` dans l'archive `/home/auber/data_12_11_2025.tgz` (21,5 Go, environ 35 millions de parties). Chaque ligne est un objet JSON avec notamment :
+Le master dataset est `raw_data.json`, disponible dans HDFS sur LSD sous `/user/auber/data_ple/clash_royale/` (21,5 Go, environ 35 millions de parties), avec des échantillons `100K`, `200K`, `500K`, `1M` et `10M`. Chaque ligne est un objet JSON avec notamment :
 
 - `date` : date ISO-8601 de la partie ;
 - `game`, `mode`, `round`, `type` ;
