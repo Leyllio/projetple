@@ -24,6 +24,7 @@ import ple.common.JsonGameParser;
 
 public final class CleaningJob extends Configured implements Tool {
     private static final String KEY_SEPARATOR = "\t";
+    private static final String JSON_OUTPUT_KEY = "ple.clean.output.json";
 
     public CleaningJob() {
     }
@@ -124,6 +125,13 @@ public final class CleaningJob extends Configured implements Tool {
     }
 
     public static final class UniqueGameReducer extends Reducer<Text, Text, Text, NullWritable> {
+        private boolean jsonOutput;
+
+        @Override
+        protected void setup(Context context) {
+            jsonOutput = context.getConfiguration().getBoolean(JSON_OUTPUT_KEY, false);
+        }
+
         @Override
         protected void reduce(Text key, Iterable<Text> values, Context context)
                 throws IOException, InterruptedException {
@@ -139,7 +147,15 @@ public final class CleaningJob extends Configured implements Tool {
                 context.getCounter(Counters.GAME_DUPLICATES).increment(total - 1L);
             }
             if (kept != null) {
-                context.write(kept, NullWritable.get());
+                String output = kept.toString();
+                if (jsonOutput) {
+                    GameRecord record = GameRecord.fromLine(output);
+                    if (record == null) {
+                        throw new IOException("Unable to serialize invalid cleaned game record");
+                    }
+                    output = record.toJsonLine();
+                }
+                context.write(new Text(output), NullWritable.get());
                 context.getCounter(Counters.CLEAN_RECORDS).increment(1L);
             }
         }
@@ -200,6 +216,7 @@ public final class CleaningJob extends Configured implements Tool {
         finalDedup.setOutputValueClass(NullWritable.class);
         finalDedup.setMapOutputKeyClass(Text.class);
         finalDedup.setMapOutputValueClass(Text.class);
+        finalDedup.getConfiguration().setBoolean(JSON_OUTPUT_KEY, true);
         FileInputFormat.addInputPath(finalDedup, new Path(args[2]));
         FileOutputFormat.setOutputPath(finalDedup, new Path(args[3]));
         JobUtil.configureReducers(finalDedup, conf, new Path(args[2]));

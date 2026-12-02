@@ -1,7 +1,7 @@
 flows:
   - name: "cleaned game handoff"
     medium: file
-    key: "clean directory tab-separated GameRecord"
+    key: "clean directory normalized JSON GameRecord"
     writer:
       unit: cleaning-job
       source_loc: "src/main/java/ple/cleaning/CleaningJob.java:163"
@@ -12,7 +12,7 @@ flows:
     must_preserve: true
     must_confirm: null
     verification_hint: "Compare cleaned rows to the 9 fields parsed by GameRecord.fromLine."
-    notes: "The all pipeline passes clean output as graph input."
+    notes: "The all pipeline passes final-clean output as normalized JSON records to the graph job."
 
   - name: "node and edge output handoff"
     medium: file

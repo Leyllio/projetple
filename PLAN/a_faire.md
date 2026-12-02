@@ -1,21 +1,43 @@
-# À faire — Projet PLE 2025-2026
+# Suivi — Projet PLE 2025-2026
+
+Le PDF du sujet fait trois pages, mais il n’impose pas que le rapport fasse trois pages.
+Le rapport doit couvrir les quatre éléments du rendu 2 (solution, performances théoriques,
+benchmarks multi-tailles et analyse statistique).
 
 ## Reste à faire
 
-### Livrables du sujet (PDF 3 pages) — à traiter juste après le benchmark 1M
+### Livrables demandés
 
-- [ ] **Rendu 2.b** : ajouter l'analyse théorique des performances attendues dans `report/rapport.md`
+- [x] **Rendu 2.a** : expliquer la solution MapReduce mise en œuvre dans `report/rapport.md`.
+- [x] **Rendu 2.b** : analyse théorique des performances ajoutée dans `report/rapport.md`
   (complexité des maps, coût des shuffles/reducers, `2^8 - 1 = 255` archétypes avec `1-8`,
   trois jobs de nettoyage, intérêt de la compression et du parallélisme).
-- [ ] **Rendu 2.c** : benchmark multi-tailles (`100K`, `200K`, `500K`, `1M`, `10M`, master) avec temps
-  d'exécution **et** compteurs d'E/S map/reduce (`Bytes Read`, `Bytes Written`, records) à insérer dans
-  `report/rapport.md`. Le benchmark 1M est terminé ; les résultats sont disponibles dans
-  `data/generated/stats_1M.csv` et `data/generated/resultat_1M.svg`. Les tailles restantes sont à exécuter.
-- [ ] **Partie IV / rendu 2.d** : refaire l'analyse statistique sur le master dataset (35 M parties)
-  et conclure sur l'uniformité. Référence 100K : pente `7.647053`, R² `0.971616`, χ²/ddl ≈ `5197`
-  (rejet, dominé par les auto-matchs `u;u`).
-- [ ] **Rendu 3** : remplacer les valeurs d'échantillon dans `slides/slides.md`, transformer ce brouillon
-  en vraie présentation et préparer la soutenance orale (à faire par l'utilisateur).
+- [x] **Rendu 2.c** : benchmark multi-tailles complet (`100K`, `200K`, `500K`, `1M`, `10M`, master),
+  avec temps mur, compteurs Map/Reduce et octets par job dans `data/generated/benchmark_size1_jobs.csv`;
+  résumé ajouté au rapport.
+- [x] **Rendu 2.d — analyse exploratoire** : statistiques 100K et 1M produites, nuage Matplotlib et χ²/ddl.
+- [x] **Rendu 2.d — analyse master** : résultats complets calculés et ajoutés au rapport/slides; le χ²/ddl
+  est qualifié d'indicatif, sans p-value ni validation complète des hypothèses.
+- [ ] **Archétypes — en cours** : étudier les sous-decks (tailles 1 à 7) et les decks complets
+  (taille 8) avec `ple.archetype.sizes=1-8` sur le jeu 100K. Le premier job d'arêtes a échoué dans
+  le buffer de shuffle Hadoop; le réglage de cluster `mapreduce.task.io.sort.mb=2047` était très élevé
+  pour un heap mapper de 3 276 MiB. Le nouvel essai, avec un buffer de 256 MiB, des splits de 1 MiB
+  et 32 reducers, a réussi. Le job nœuds a réussi et le job arêtes YARN
+  `application_1795163323163_0716` est terminé avec succès; son dossier HDFS contient 122,1 Go
+  logiques (131,1 Go décimaux; 366,3 Go avec réplication). Le quota de `/user/mpetry/projetPLE`
+  est illimité. Le job a traité 98 174 parties en 31 min 56 s, émis 6 383 764 350 arêtes, puis
+  écrit 4 154 904 411 arêtes agrégées. Le graphe contient 5 811 543 nœuds agrégés. HDFS dispose
+  d'environ 324,82 To restants; le volume de calcul était élevé (jusqu'à 65 025 émissions d'arête
+  par partie). Le job stats `application_1795163323163_0717` a réussi en 16 min 25 s :
+  4 154 904 411 lignes, zéro nœud manquant, sorties gzip de 29,9 Go logiques (89,6 Go avec réplication), sous
+  `/user/mpetry/projetPLE/out_archetypes_100K_json_20261202_retry/stats_gzip/`. Une première
+  analyse en flux est terminée et son résumé/échantillon sont récupérés dans `data/generated/`.
+  Attention : `StatsJob` sérialise `expected` à trois décimales (`%.3f`); la première analyse
+  utilise donc des valeurs arrondies, parfois `0.000`, et ses métriques ne sont pas finales.
+- [x] **Rendu 3 — slides** : source mise à jour avec résultats master et présentation PowerPoint
+  générée dans `slides/presentation.pptx`.
+- [ ] **Rendu 3 — oral** : compléter [notes-orales.md](../slides/notes-orales.md) avec les résultats
+  finaux de l'étude des archétypes et préparer le fil de la soutenance.
 
 ### Pipeline et données
 
@@ -27,9 +49,12 @@
   mvn test package
   scp target/ple-projet.jar lsd:/home/mpetry/projetPLE/
   ```
-- [ ] Lancer le pipeline complet sur le master dataset (commencer par `ple.archetype.sizes=1`) :
+- [x] La sortie finale de nettoyage a été modifiée pour être du JSON valide, testée en intégration LSD,
+  puis les benchmarks ont été refaits avec ce jar.
+- [x] Exécuter le pipeline complet sur le master dataset avec `ple.archetype.sizes=1` :
   ```bash
-  hadoop jar /home/mpetry/projetPLE/ple-projet.jar ple.Main \
+  java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
+    -cp "$(hadoop classpath):/home/mpetry/projetPLE/ple-projet.jar" ple.Main \
     -Dple.archetype.sizes=1 \
     all hdfs:///user/auber/data_ple/clash_royale/raw_data.json hdfs:///user/mpetry/projetPLE/out_full
   ```
@@ -40,17 +65,34 @@
     -Dple.archetype.sizes=1 \
     all hdfs:///user/auber/data_ple/clash_royale/raw_data_1M.json hdfs:///user/mpetry/projetPLE/out_1M
   ```
-- [ ] Récupérer les sorties et lancer l'analyse :
+- [x] Récupérer les sorties des six tailles et lancer l'analyse; les graphiques Matplotlib sont disponibles.
   ```bash
   hadoop fs -getmerge /user/mpetry/projetPLE/out_full/stats data/generated/stats_full.csv
   python3 python/analyse.py data/generated/stats_full.csv data/generated/resultat_full.svg
   ```
-- [ ] Vérifier les compteurs Hadoop : `EXACT_DUPLICATES`, `GAME_DUPLICATES`, `CLEAN_RECORDS`, `STATS_ROWS`, `MISSING_NODE` (doit rester à 0 ou proche de 0).
-- [ ] Interpréter les résultats réels et remplacer les valeurs d'échantillon dans `report/rapport.md` et `slides/slides.md`.
-- [ ] Ajouter un test statistique (par exemple χ² sur les résidus) avant de conclure sur l'uniformité.
+- [x] Capturer par application/job les temps, Map/Reduce bytes read/written, records et compteurs
+  dans `data/generated/benchmark_size1_jobs.csv`.
+- [x] Interpréter les résultats et remplacer les anciennes valeurs d'échantillon dans le rapport/slides;
+  documenter les limites du χ²/ddl.
+- [x] Calculer le χ² exploratoire sur 100K et 1M; ce ratio seul ne constitue pas un test de significativité
+  complet (pas de p-value ni validation des conditions d'application).
+- [x] Lancer l'étude autorisée `ple.archetype.sizes=1-8` sur le jeu 100K après le benchmark size-1;
+  premier essai échoué, nouvel essai en cours sous
+  `/user/mpetry/projetPLE/out_archetypes_100K_json_20261202_retry/`. Les commandes
+  `hadoop jar ... ple.Main` affichaient l'usage; l'entrée directe
+  `java -cp ... ple.Main -D...` a été vérifiée et utilisée.
+- [ ] Recalculer en streaming séquentiel (choix utilisateur) les métriques des 4,15 milliards de
+  lignes avec `--total-occurrences 50068740`, qui reconstruit les espérances exactes depuis
+  `count_u` et `count_v`. La seconde passe exacte a été arrêtée à la demande de l'utilisateur
+  après 2 h 20, à environ 65 % (estimation); aucun résumé complet n'a été produit.
+  L'échantillon corrigé et son nuage de points sont prêts
+  (`data/generated/archetype_stats_sample_100K_exact.csv`,
+  `data/generated/resultat_archetypes_100K_sample.png`), mais les métriques complètes restent à
+  recalculer avant intégration au rapport, aux slides et au fil oral. Ne pas utiliser le premier
+  résumé comme résultat final : il se base sur les espérances arrondies à trois décimales.
 - [ ] Optionnel : récupérer une table de correspondance des identifiants de cartes pour remplacer les codes hex.
-- [ ] Optionnel : relancer avec `ple.archetype.sizes=1-8` sur un échantillon ou un cluster dimensionné.
-- [ ] Commiter le dépôt Git (à faire uniquement si l'utilisateur le demande explicitement).
+- [x] Commit et push demandés : `39cc8c7` (`origin/master`). Les changements après ce commit devront être
+  commités et poussés séparément si demandé.
 
 ## Déjà fait
 

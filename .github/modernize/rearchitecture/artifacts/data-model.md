@@ -16,6 +16,9 @@
 
 Source: `src/main/java/ple/common/GameRecord.java:3`
 
+The final cleaning output serializes these fields as a JSON object per line. Internal cleaning
+stages continue to use the tab-separated `GameRecord.toLine()` representation.
+
 ## Raw input variants
 
 The parser accepts object, nested-object, array-of-player, and hexadecimal-deck representations. It identifies:
@@ -46,7 +49,8 @@ Source: `src/main/java/ple/common/JsonGameParser.java:25`
 
 ## File contracts
 
-- Cleaning output: tab-separated `GameRecord.toLine()`
+- Cleaning intermediate output: tab-separated `GameRecord.toLine()`
+- Final cleaning output: one normalized JSON object per line
 - Node output: `archetype TAB count TAB winU TAB winV`
 - Edge output: `canonicalA;canonicalB TAB count TAB winU TAB winV`
 - Stats output: `u;v;count;winU;winV;countU;countV;prediction`

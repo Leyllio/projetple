@@ -1,123 +1,68 @@
-# PLE 2025-2026 — Clash Royale match-ups
+# PLE 2025-2026 — Analyse du matchmaking Clash Royale
 
----
+## 1. Question étudiée
 
-## Problème
+Le choix de l'adversaire est-il indépendant des decks joués, une fois la popularité de chaque deck prise en compte ?
 
-Vérifier si l'adversaire est choisi uniformément, compte tenu de la popularité des decks.
+Pour une paire `(u,v)`, l'espérance sous indépendance est :
 
-Hypothèse : `E[N(u,v)] = N(u) × N(v) / N_all`
+`E[N(u,v)] = N(u) × N(v) / N_all`
 
-Si `observé ≠ prévu`, le matchmaking est biaisé.
+Une pente observé/prévu proche de 1 est attendue si le modèle représente correctement les rencontres.
 
----
+## 2. Données et nettoyage
 
-## Données
+- Master dataset : `raw_data.json`, environ 21,5 Go et 35 millions de parties.
+- Entrée JSONL : date, round, gagnant et deux joueurs avec leurs decks de huit cartes.
+- Pipeline : validation/normalisation, déduplication exacte, déduplication des parties miroirs, puis déduplication finale.
+- La sortie nettoyée finale est un enregistrement JSON normalisé par ligne; les intermédiaires restent en TSV.
 
-`raw_data.json` — 21,5 Go, ~35 M parties
+## 3. Graphe des rencontres
 
-Chaque ligne :
+- Nœuds : cartes ou archétypes, agrégés avec occurrences et victoires.
+- Arêtes non orientées : une clé canonique par paire, avec nombre de rencontres et victoires des deux côtés.
+- Les jobs d'agrégation des nœuds et arêtes sont exécutés en parallèle.
 
-- `date`, `round`, `winner` (0 ou 1)
-- `players[2]` avec `utag` et `deck`
-- `deck` = 16 hex = 8 cartes
+## 4. Statistiques et analyse
 
-Exemple : `00010512213c5b5c` → `00 01 05 12 21 3c 5b 5c`
+Le job de statistiques calcule le nombre attendu pour chaque paire à partir des fréquences des nœuds.
+Le script Python produit pente, ordonnée à l'origine, R², résidus et un nuage de points Matplotlib.
 
----
+## 5. Résultats statistiques
 
-## Pipeline MapReduce
+| Jeu | Paires | Pente | R² | χ²/ddl |
+|---|---:|---:|---:|---:|
+| 100K | 7 375 | 7,647053 | 0,971616 | 5 197,2573 |
+| 200K | 7 375 | 7,647053 | 0,971616 | 5 197,2573 |
+| 500K | 7 381 | 7,689302 | 0,972993 | 26 024,5581 |
+| 1M | 7 381 | 7,693081 | 0,973548 | 52 055,1038 |
+| 10M | 7 381 | 7,724535 | 0,973878 | 524 357,0102 |
+| Master (37,8 M lignes) | 7 381 | 7,689723 | 0,972713 | 1 992 564,1057 |
 
-`clean` → `graph` → `stats` → analyse Python
+La pente reste nettement supérieure à 1 à toutes les tailles. Le χ²/ddl est uniquement descriptif :
+aucune p-value n'est calculée et les hypothèses du test ne sont pas validées.
 
-Trois jobs de nettoyage :
+### Observé vs attendu — 100K
 
-1. normalisation + dédup exacte
-2. dédup parties miroirs (`min(playerA,playerB)`)
-3. dédup finale (buckets multiples)
+![Nuage de points et régression 100K](../data/generated/resultat_100K.png)
 
----
+### Observé vs attendu — Master
 
-## Graphe
+![Nuage de points et régression sur les 37,8 M lignes master](../data/generated/resultat_full.png)
 
-Nœuds = archétypes (cartes seules par défaut)
+## 6. Performance et travail restant
 
-Arêtes non orientées :
+| Jeu | Temps mur | Parties propres | Émissions arêtes |
+|---|---:|---:|---:|
+| 100K | 151 s | 98 174 | 6,28 M |
+| 1M | 265 s | 984 624 | 63,02 M |
+| 10M | 357 s | 9 897 667 | 633,45 M |
+| Master | 458 s | 37 567 098 | 2 404,29 M |
 
-`(u,v)` avec `u < v`
+Avec `a` archétypes par deck, le mapper émet `2a` observations de nœuds et jusqu'à `a²` observations d'arêtes
+par partie. Pour huit cartes, les tailles 1 à 8 donnent jusqu'à 255 archétypes et 65 025 émissions d'arête
+par partie; l'étude exhaustive a été lancée sur 100K, mais ses résultats restent à confirmer.
 
-Valeurs : `count`, `winU`, `winV`
-
-Un seul couple pour `A vs B` et `B vs A`.
-
----
-
-## Statistiques
-
-Sortie par arête :
-
-`u;v;count;winU;winV;countU;countV;prevision`
-
-`prevision = countU × countV / N_all`
-
-Cache des nœuds chargé dans chaque mapper.
-
----
-
-## Analyse
-
-Régression observé vs prévu :
-
-- pente
-- ordonnée
-- `R²`
-- outliers
-
-Sortie SVG (ou PNG si matplotlib).
-
----
-
-## Validation sur échantillon
-
-4 lignes JSON réelles → 2 parties propres → 24 nœuds → 123 arêtes → 123 lignes de stats.
-
-Tests JUnit : `mvn test package` OK.
-
----
-
-## Résultats échantillon (non représentatifs)
-
-`points=123`, `pente=2.1265`, `ordonnee=0.8808`, `R²=0.2913`
-
-Outliers : `00;5b`, `21;5b`, `3c;5b`, `5b;5c`
-
-À refaire sur le master dataset avant conclusion.
-
----
-
-## Benchmark 1M
-
-`raw_data_1M.json` — 1 000 000 lignes
-
-- 984 624 parties propres finales
-- 7 381 couples statistiques
-- pente `7.693081`
-- ordonnée `217.950448`
-- R² `0.973548`
-- χ²/ddl `52055.1038`
-
-Les auto-matchs présentent les écarts les plus importants.
-
-Résultat 1M : rejet fort de l’uniformité.
-À confirmer sur le benchmark 10M puis le master dataset.
-
-Graphique Matplotlib : [nuage observé vs attendu avec régression](../data/generated/resultat_1M.png)
-
----
-
-## Perspectives
-
-- tester toutes les tailles d'archétypes (`1-8`)
-- ajouter un test χ² sur les résidus
-- récupérer la table des identifiants de cartes
-- passage à l'échelle sur 35 M parties
+Les compteurs d'E/S et Map/Reduce par job sont consignés dans `data/generated/benchmark_size1_jobs.csv`.
+Les diapositives PowerPoint sont générées par
+`python/create_slides.py` dans `slides/presentation.pptx`; elles devront être régénérées avec les résultats finaux.

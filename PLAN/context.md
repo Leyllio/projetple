@@ -36,10 +36,14 @@ Un écart important entre `observé` et `prévu` indique un biais de matchmaking
 
 ### Fait
 
-- `git init` effectué dans `/home/leyllio/Documents/Uni/M2/ple/projet` (aucun commit).
+- Dépôt poussé sur GitHub, branche `master`; dernier commit connu avant les changements en cours :
+  `39cc8c7` (résultats 1M et artefacts d'analyse).
 - Projet Maven créé : `pom.xml`, jar `target/ple-projet.jar` compilé en Java 8 (obligatoire sur LSD).
 - `ple.Main` : commandes `clean`, `graph`, `stats`, `all`.
 - `CleaningJob` : 3 jobs (normalisation/dédup exacte, dédup miroirs, dédup finale).
+- La sortie finale de nettoyage est maintenant sérialisée en JSON normalisé; les deux sorties
+  intermédiaires restent au format TSV interne. Build, tests et intégration LSD locale validés;
+  la sortie propre a été vérifiée comme JSON valide.
 - `GraphJob` : nœuds et arêtes non orientées avec combiner.
 - `StatsJob` : calcul `observé / prévu` avec cache des nœuds.
 - `JsonGameParser`, `Archetypes`, `GameRecord`, `CountsWritable`, `Config`.
@@ -50,7 +54,54 @@ Un écart important entre `observé` et `prévu` indique un biais de matchmaking
   - 4 lignes JSON → 2 parties propres ;
   - 24 nœuds, 123 arêtes, 123 lignes de stats ;
   - `points=123`, `pente=2.126528`, `ordonnee=0.880780`, `R²=0.291313`.
-- Livrables écrits : `report/rapport.md`, `slides/slides.md`, README mis à jour.
+- Benchmarks size-1 relancés avec la sortie JSON sur 100K, 200K, 500K, 1M, 10M et master.
+  Temps mur : 151 s, 155 s, 232 s, 265 s, 357 s et 458 s.
+- Master : 37 804 227 lignes brutes, 37 567 098 parties finales, 7 381 paires stats,
+  pente `7.689723`, R² `0.972713`, χ²/ddl `1992564.1057`.
+- Les tableaux des compteurs détaillés Map/Reduce se trouvent dans
+  `data/generated/benchmark_size1_jobs.csv` et `benchmark_size1_summary.csv`.
+- Graphiques Matplotlib disponibles pour 100K, 1M, 10M et master; `slides/presentation.pptx`
+  a été régénéré avec les résultats master.
+- Étude `ple.archetype.sizes=1-8` en cours sur les parties nettoyées du jeu 100K. Le premier job
+  d'arêtes a échoué dans `MapTask$MapOutputBuffer$Buffer.write` avec
+  `ArrayIndexOutOfBoundsException`; aucun résultat d'arêtes n'a été produit.
+- Le cluster expose `mapreduce.task.io.sort.mb=2047`, `mapreduce.map.memory.mb=4096` et
+  `-Xmx3276m` pour les mappers. Le nouvel essai limite le buffer de tri à 256 MiB et les splits
+  d'entrée à 1 MiB, avec 32 reducers, sous
+  `/user/mpetry/projetPLE/out_archetypes_100K_json_20261202_retry/`.
+- Le job nœuds du nouvel essai a réussi et le job arêtes
+  `application_1795163323163_0716` est maintenant terminé avec succès. Les arêtes occupent 122,1 Go
+  (131,1 Go décimaux; 366,3 Go avec réplication); le quota du dossier est illimité et HDFS indique environ
+  324,82 To disponibles. Le graphe a lu 98 174 parties, émis 6 383 764 350 arêtes et réduit
+  4 154 904 411 lignes en sortie en 31 min 56 s. Le dossier nodes contient 5 811 543 nœuds agrégés.
+- Les chemins stats/cache étaient libres au lancement. Le job stats
+  `application_1795163323163_0717` a réussi avec 992 splits : `STATS_ROWS=4 154 904 411`,
+  `MISSING_NODE=0`, `LOADED_NODES=5 765 050 656` (compteur totalisé sur les mappers),
+  `HDFS_BYTES_READ=231 917 277 070`, `HDFS_BYTES_WRITTEN=32 055 915 025`. Durée : 16 min 25 s.
+  Les sorties gzip occupent 29,9 Go logiques sous
+  `/user/mpetry/projetPLE/out_archetypes_100K_json_20261202_retry/stats_gzip/`.
+- Le script `python/analyse_stream.py` a parcouru les 4 154 904 411 lignes depuis HDFS; le premier
+  résumé JSON et son échantillon CSV sont récupérés dans `data/generated/`. Ces métriques sont
+  provisoires : `StatsJob` formate `expected` en `%.3f`, ce qui arrondit de nombreuses valeurs à
+  `0.000`. Recalculer `expected` depuis `count_u`, `count_v` et le total exact d'occurrences
+  (`50 068 740`) avant de publier les résultats.
+- L'utilisateur a choisi une seconde passe séquentielle. `analyse_stream.py` prend désormais
+  `--total-occurrences` pour refaire le calcul en double précision à partir des comptes exacts;
+  4 tests ciblés passent. La seconde passe exacte a été arrêtée à la demande de l'utilisateur
+  après 2 h 20 et environ 126,5 Go lus (~65 % estimés); aucun résumé/échantillon complet exact
+  n'a été écrit. Aucun processus d'analyse ne reste actif. Un échantillon de 4 155 lignes a été
+  recalculé depuis `count_u`/`count_v`; son graphique indicatif est
+  `data/generated/resultat_archetypes_100K_sample.png`. Le résumé de la première passe reste
+  provisoire car ses espérances étaient arrondies.
+- Vérification lecture seule : `raw_data_100K.json` (source Auber) et le dossier préexistant
+  `out_100K_json_20261202/clean` n'ont pas été utilisés comme sorties. Toutes les nouvelles
+  écritures sont sous `out_archetypes_100K_json_20261202*`.
+- Le lancement avec `hadoop jar ... ple.Main` affichait l'usage de `ple.Main`; l'invocation directe
+  `java -Djava.library.path=... -cp "$(hadoop classpath):...jar" ple.Main -D...` a été validée.
+- Un fil oral de travail se trouve dans `slides/notes-orales.md`; il reste à y intégrer les résultats
+  1–8 une fois les jobs terminés.
+- Livrables écrits : `report/rapport.md`, `slides/slides.md`, `slides/presentation.pptx`, README mis à jour.
+- La limite de trois pages concerne le PDF du sujet, pas une contrainte explicite sur la longueur du rapport.
 
 ### Problèmes déjà corrigés
 
@@ -68,6 +119,19 @@ java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
   -Dmapreduce.framework.name=local \
   -Dmapreduce.cluster.local.dir=/home/mpetry/projetPLE/localdir \
   all file:///home/mpetry/projetPLE/sample_raw.jsonl file:///home/mpetry/projetPLE/out
+```
+
+Commande de lancement de l'étude 1–8 (job graphe, avec réglages corrigés du buffer de tri) :
+
+```bash
+java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
+  -cp "$(hadoop classpath):/home/mpetry/projetPLE/ple-projet.jar" ple.Main \
+  -Dple.archetype.sizes=1-8 -Dple.reducers=32 \
+  -Dmapreduce.task.io.sort.mb=256 \
+  -Dmapreduce.input.fileinputformat.split.maxsize=1048576 \
+  graph hdfs:///user/mpetry/projetPLE/out_100K_json_20261202/clean \
+  hdfs:///user/mpetry/projetPLE/out_archetypes_100K_json_20261202_retry/nodes \
+  hdfs:///user/mpetry/projetPLE/out_archetypes_100K_json_20261202_retry/edges
 ```
 
 ## Fichiers principaux

@@ -1,6 +1,13 @@
 package ple.common;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
 public final class GameRecord {
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+
     public static final int WINNER_NONE = 0;
     public static final int WINNER_A = 1;
     public static final int WINNER_B = 2;
@@ -48,6 +55,13 @@ public final class GameRecord {
     }
 
     public static GameRecord fromLine(String line) {
+        if (line == null) {
+            return null;
+        }
+        String trimmed = line.trim();
+        if (trimmed.startsWith("{")) {
+            return fromJsonLine(trimmed);
+        }
         String[] fields = line.split(FIELD_SEPARATOR, -1);
         if (fields.length < FIELD_COUNT) {
             return null;
@@ -62,6 +76,46 @@ public final class GameRecord {
                 parseInt(fields[INDEX_WINNER]),
                 parseLong(fields[INDEX_BUCKET_ONE]),
                 parseLong(fields[INDEX_BUCKET_TWO]));
+    }
+
+    private static GameRecord fromJsonLine(String line) {
+        JsonNode root;
+        try {
+            root = JSON_MAPPER.readTree(line);
+        } catch (JsonProcessingException exception) {
+            return null;
+        }
+        if (root == null || !root.isObject()) {
+            return null;
+        }
+        JsonNode playerA = root.get("playerA");
+        JsonNode playerB = root.get("playerB");
+        JsonNode deckA = root.get("deckA");
+        JsonNode deckB = root.get("deckB");
+        JsonNode round = root.get("round");
+        JsonNode time = root.get("time");
+        JsonNode winner = root.get("winner");
+        JsonNode bucketOne = root.get("bucketOne");
+        JsonNode bucketTwo = root.get("bucketTwo");
+        if (!isText(playerA) || !isText(playerB) || !isText(deckA) || !isText(deckB)
+                || !isText(round) || !isText(time)
+                || !isInt(winner) || !isLong(bucketOne) || !isLong(bucketTwo)) {
+            return null;
+        }
+        return new GameRecord(playerA.asText(), playerB.asText(), deckA.asText(), deckB.asText(),
+                round.asText(), time.asText(), winner.intValue(), bucketOne.longValue(), bucketTwo.longValue());
+    }
+
+    private static boolean isText(JsonNode value) {
+        return value != null && value.isTextual();
+    }
+
+    private static boolean isInt(JsonNode value) {
+        return value != null && value.isIntegralNumber() && value.canConvertToInt();
+    }
+
+    private static boolean isLong(JsonNode value) {
+        return value != null && value.isIntegralNumber() && value.canConvertToLong();
     }
 
     private static int parseInt(String value) {
@@ -83,6 +137,20 @@ public final class GameRecord {
     public String toLine() {
         return String.join(FIELD_SEPARATOR, playerA, playerB, deckA, deckB, round, time,
                 String.valueOf(winner), String.valueOf(bucketOne), String.valueOf(bucketTwo));
+    }
+
+    public String toJsonLine() throws JsonProcessingException {
+        ObjectNode json = JSON_MAPPER.createObjectNode();
+        json.put("playerA", playerA);
+        json.put("playerB", playerB);
+        json.put("deckA", deckA);
+        json.put("deckB", deckB);
+        json.put("round", round);
+        json.put("time", time);
+        json.put("winner", winner);
+        json.put("bucketOne", bucketOne);
+        json.put("bucketTwo", bucketTwo);
+        return JSON_MAPPER.writeValueAsString(json);
     }
 
     public GameRecord canonicalOrder() {

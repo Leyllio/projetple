@@ -45,4 +45,14 @@ public class ArchetypesTest {
         assertEquals("A", record.canonicalOrder().playerA());
         assertEquals(record.canonicalOrder().toLine(), mirrored.canonicalOrder().toLine());
     }
+
+    @Test
+    public void cleanedJsonRoundTripKeepsCanonicalPair() throws Exception {
+        GameRecord record = new GameRecord("A\"1", "B", "1,2", "3,4", "r1", "t", 1, 10L, 11L);
+        String json = record.toJsonLine();
+        GameRecord restored = GameRecord.fromLine(json);
+
+        assertTrue(json.startsWith("{"));
+        assertEquals(record.toLine(), restored.toLine());
+    }
 }

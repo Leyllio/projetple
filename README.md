@@ -12,7 +12,9 @@ statistiques observé/prévu et analyse locale.
 - `python/analyse.py` — partie IV, nuage de points et régression
 - `data/sample.jsonl` — petit jeu synthétique générique pour les tests unitaires
 - `data/sample_raw.jsonl` — extrait au format réel de `raw_data.json`
-- `report/rapport.md`, `slides/slides.md` — livrables écrits
+- `report/rapport.md`, `slides/slides.md` — rapport et source des slides
+- `slides/presentation.pptx` — présentation PowerPoint générée
+- `data/generated/benchmark_size1_summary.csv`, `benchmark_size1_jobs.csv` — synthèse des benchmarks size-1
 
 ## Construction
 
@@ -31,7 +33,9 @@ kinit
 # Sur le cluster Hadoop
 hadoop fs -put -f target/ple-projet.jar .
 hadoop fs -put -f data/sample_raw.jsonl ple-input.jsonl
-hadoop jar ple-projet.jar ple.Main all ple-input.jsonl ple-output
+java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
+  -cp "$(hadoop classpath):ple-projet.jar" ple.Main \
+  all ple-input.jsonl ple-output
 hadoop fs -getmerge ple-output/stats stats.csv
 
 # Test local sur LSD (nécessaire pour le petit échantillon)
@@ -46,13 +50,36 @@ python3 python/analyse.py stats.csv resultat.svg
 # Graphique Matplotlib au format PNG (nuage de points + régression linéaire)
 python3 -m pip install -r requirements.txt
 python3 python/analyse.py stats.csv resultat.png
+python3 python/create_slides.py
 ```
 
 Le format SVG fonctionne sans dépendance supplémentaire. Le format PNG utilise Matplotlib
 et montre les valeurs attendues en abscisse, les valeurs observées en ordonnée, la droite
 de régression linéaire ainsi que la diagonale d’égalité.
+La commande `create_slides.py` produit `slides/presentation.pptx` à partir des graphiques
+100K et 1M présents dans `data/generated/`.
+
+Pour un résultat volumineux, ne pas utiliser `getmerge` ni `analyse.py`, qui charge toutes
+les lignes en mémoire. Le script `python/analyse_stream.py` calcule les métriques en flux
+et écrit un résumé JSON ainsi qu'un échantillon de points :
+
+```bash
+hadoop fs -text ple-output/stats_gzip/part-* |
+  python3 python/analyse_stream.py - \
+    --summary data/generated/stats_summary.json \
+    --sample data/generated/stats_sample.csv
+python3 python/analyse.py data/generated/stats_sample.csv data/generated/stats_sample.png
+```
+
+Le résumé JSON porte sur toutes les lignes valides. Le CSV est un échantillon systématique
+(une ligne sur un million par défaut) destiné à visualiser la tendance; sa régression ne remplace
+pas les métriques calculées sur l'ensemble des données.
+Si les espérances en sortie ont été arrondies, `--total-occurrences N` les recalcule à partir des
+colonnes `count_u` et `count_v`, avec `expected = count_u * count_v / N`.
 
 Le job `clean` attend quatre arguments : `clean <rawInput> <temporaryLines> <temporaryGames> <output>`.
+Sa sortie finale contient désormais un objet JSON normalisé par ligne; les fichiers intermédiaires
+de déduplication restent au format TSV interne et sont consommés par les jobs suivants.
 
 Le master dataset est `data/raw_data.json` dans `/home/auber/data_12_11_2025.tgz`
 (21,5 Go, ~35 M parties). Chaque ligne contient `date`, `round`, `winner` (index 0/1
@@ -84,5 +111,7 @@ du cluster LSD. Les jobs `nodes` et `edges` du graphe sont soumis en parallèle.
 Exemple avec tous les archétypes (très coûteux sur le master dataset) :
 
 ```bash
-hadoop jar ple-projet.jar ple.Main all -D ple.archetype.sizes=1-8 ple-input.jsonl ple-output
+java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
+  -cp "$(hadoop classpath):ple-projet.jar" ple.Main \
+  -Dple.archetype.sizes=1-8 all ple-input.jsonl ple-output
 ```
