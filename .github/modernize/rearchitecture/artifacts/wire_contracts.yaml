@@ -1,0 +1,91 @@
+contracts:
+  - name: "cleaning CLI"
+    unit: cleaning-job
+    type: sdk
+    stability: frozen
+    source_loc: "src/main/java/ple/cleaning/CleaningJob.java:120"
+    contract:
+      method: "ToolRunner"
+      path: "ple.Main clean"
+      request: "<rawInput> <temporaryLines> <temporaryGames> <output>"
+      response: "HDFS/local directory output plus Hadoop counters"
+      error: "exit 2 for invalid arguments; exit 1 for MapReduce failure"
+      auth: "Hadoop/FileSystem credentials"
+    target_contract:
+      method: "same CLI shape if preserved"
+      notes: "Any target implementation must preserve the four arguments and exit-code classes."
+    semantic_divergence: []
+
+  - name: "graph CLI"
+    unit: graph-job
+    type: sdk
+    stability: frozen
+    source_loc: "src/main/java/ple/graph/GraphJob.java:116"
+    contract:
+      method: "ToolRunner"
+      path: "ple.Main graph"
+      request: "<cleanInput> <nodesOutput> <edgesOutput>"
+      response: "node and edge directory outputs"
+      error: "exit 2 for invalid arguments; exit 1 if node or edge job fails"
+      auth: "Hadoop/FileSystem credentials"
+    target_contract:
+      method: "same CLI shape if preserved"
+      notes: "Preserve the three positional arguments and independent node/edge output contracts."
+    semantic_divergence: []
+
+  - name: "stats CLI"
+    unit: stats-job
+    type: file
+    stability: frozen
+    source_loc: "src/main/java/ple/stats/StatsJob.java:128"
+    contract:
+      method: "ToolRunner"
+      path: "ple.Main stats"
+      request: "<nodesDir> <edgesDir> <output> <cacheFile>"
+      response: "semicolon-delimited fields: u;v;count;winU;winV;countU;countV;prediction"
+      error: "exit 2 for invalid arguments; exit 1 for MapReduce failure"
+      auth: "Hadoop/FileSystem credentials"
+    target_contract:
+      method: "same CLI shape if preserved"
+      notes: "Preserve the four arguments and semicolon-delimited stats row shape."
+    semantic_divergence:
+      - field: "prediction"
+        issue: "Prediction is a Java Locale.ROOT formatted three-decimal string; decimal parsing in other runtimes must accept dot."
+        source_loc: "src/main/java/ple/stats/StatsJob.java:83"
+
+  - name: "all pipeline CLI"
+    unit: pipeline-all
+    type: sdk
+    stability: frozen
+    source_loc: "src/main/java/ple/Main.java:54"
+    contract:
+      method: "ToolRunner"
+      path: "ple.Main all"
+      request: "<rawInput> <baseOutput>"
+      response: "baseOutput/{clean,nodes,edges,stats,cache/nodes.tsv,tmp-clean,tmp-games}"
+      error: "exit 2 for invalid arguments; propagates cleaning/graph/stats non-zero exit"
+      auth: "Hadoop/FileSystem credentials"
+    target_contract:
+      method: "same CLI shape if preserved"
+      notes: "Preserve exactly one raw-input and one base-output positional argument."
+    semantic_divergence: []
+
+  - name: "Python analysis CLI"
+    unit: python-analysis
+    type: file
+    stability: must_preserve
+    source_loc: "python/analyse.py:151"
+    contract:
+      method: "argparse"
+      path: "python3 python/analyse.py"
+      request: "[--chi2] [--details] <stats-csv> [output.svg|output.png]"
+      response: "Text regression/chi-square/residual output plus SVG or optional PNG"
+      error: "exit 1 when no valid rows; otherwise exit 0"
+      auth: "local filesystem"
+    target_contract:
+      method: "same CLI shape if preserved"
+      notes: "Preserve positional input/output and optional --chi2 and --details flags."
+    semantic_divergence:
+      - field: "CSV delimiter"
+        issue: "analyse.py reads semicolon-delimited rows even though it uses csv.reader with delimiter=';'."
+        source_loc: "python/analyse.py:5"

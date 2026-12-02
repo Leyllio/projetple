@@ -136,15 +136,37 @@ def write_png(rows, slope, intercept, path):
         return False
     expected = [item[0] for item in rows]
     observed = [item[1] for item in rows]
-    figure, axes = plt.subplots(figsize=(9, 6))
-    axes.scatter(expected, observed, s=8, alpha=0.4)
-    limit = max(expected + observed + [1.0])
-    axes.plot([0, limit], [intercept, slope * limit + intercept], color="red")
-    axes.set_xlabel("prevision")
-    axes.set_ylabel("observe")
-    axes.set_title("Match-ups: observe vs prevision")
+    figure, axes = plt.subplots(figsize=(10, 7))
+    axes.scatter(expected, observed, s=14, alpha=0.45, color="steelblue", label="Match-ups observés")
+
+    max_expected = max(expected + [1.0])
+    max_observed = max(observed + [1.0])
+    axes.plot(
+        [0, max_expected],
+        [intercept, slope * max_expected + intercept],
+        color="crimson",
+        linewidth=2,
+        label=f"Régression : y = {slope:.3f}x + {intercept:.3f} (R² = {regression(rows)[2]:.3f})",
+    )
+    equality_limit = min(max_expected, max_observed)
+    axes.plot(
+        [0, equality_limit],
+        [0, equality_limit],
+        color="gray",
+        linestyle="--",
+        linewidth=1.2,
+        label="Égalité : observé = attendu",
+    )
+    axes.set_xlim(left=0)
+    axes.set_ylim(bottom=0)
+    axes.set_xlabel("Nombre de rencontres attendu")
+    axes.set_ylabel("Nombre de rencontres observé")
+    axes.set_title("Matchmaking Clash Royale — observé vs attendu")
+    axes.grid(True, linestyle=":", alpha=0.5)
+    axes.legend(loc="best", fontsize="small")
     figure.tight_layout()
     figure.savefig(path, dpi=150)
+    plt.close(figure)
     return True
 
 
@@ -214,14 +236,16 @@ def main():
     print("\n" + "=" * 60)
     print("GÉNÉRATION GRAPHIQUE")
     print("=" * 60)
-    write_svg(rows, slope, intercept, args.output)
-    print(f"Graphique généré: {args.output}")
-    
     if args.output.endswith(".png"):
         if write_png(rows, slope, intercept, args.output):
             print(f"PNG généré avec matplotlib: {args.output}")
         else:
-            print(f"Matplotlib absent, seul le SVG est disponible")
+            print("Matplotlib est requis pour produire un PNG. Installez les dépendances avec "
+                  "'python3 -m pip install -r requirements.txt'.", file=sys.stderr)
+            return 2
+    else:
+        write_svg(rows, slope, intercept, args.output)
+        print(f"Graphique SVG généré: {args.output}")
     
     print("\nAnalyse terminée avec succès !")
     return 0

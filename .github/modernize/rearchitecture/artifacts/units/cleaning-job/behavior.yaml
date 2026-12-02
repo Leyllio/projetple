@@ -1,0 +1,46 @@
+unit: cleaning-job
+side_effects:
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:129"
+    effect: "Writes normalized one-record-per-line key/value pairs and increments RAW_LINES or INVALID_RECORD counters."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:74"
+    effect: "Counts exact duplicate lines and emits each exact unique line once."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:104"
+    effect: "Counts mirror-game duplicates and emits one canonical game record per temporal bucket."
+    must_preserve: true
+branches:
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:36"
+    condition: "JSON parsing fails or fewer than two valid eight-card decks are found"
+    behavior: "Return null and increment INVALID_RECORD."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:72"
+    condition: "A normalized line has total count greater than one"
+    behavior: "Increment EXACT_DUPLICATES by total minus one and emit the line once."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:93"
+    condition: "Canonical game key spans two adjacent time buckets"
+    behavior: "Emit the canonical record to both bucket keys."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:104"
+    condition: "Multiple records share the same game key"
+    behavior: "Increment GAME_DUPLICATES and retain exactly the first record."
+    must_preserve: true
+error_paths:
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:120"
+    trigger: "Fewer than four CLI arguments"
+    outcome: "Print usage and return exit code 2."
+    contract: "Process exit code 2"
+    must_preserve: true
+  - source_loc: "src/main/java/ple/cleaning/CleaningJob.java:165"
+    trigger: "A MapReduce job fails"
+    outcome: "Stop with exit code 1 or return false."
+    contract: "Process exit code 1"
+    must_preserve: true
+concurrency:
+  model: thread-pool
+  tx_boundary:
+    source_loc: "src/main/java/ple/cleaning/CleaningJob.java:120"
+    scope: "Three separate synchronous MapReduce jobs; no cross-job transaction."
+    isolation: "not applicable"
+    must_preserve: true

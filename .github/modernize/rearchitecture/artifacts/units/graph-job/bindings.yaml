@@ -1,0 +1,39 @@
+unit: graph-job
+bindings:
+  - type: route-declaration
+    name: "graph"
+    source_loc: "src/main/java/ple/graph/GraphJob.java:116"
+    target: "ple.graph.GraphJob.run(String[])"
+    must_appear_in_target: true
+    notes: "CLI tool entry accepts cleaned input, nodes output, and edges output."
+runtime_config:
+  - key: "ple.archetype.sizes"
+    source_loc: "src/main/java/ple/common/Config.java:7"
+    source: env
+    default_value: "1"
+    must_appear_in_target: true
+    notes: "Subset sizes; supports comma lists and inclusive ranges."
+  - key: "ple.archetype.hex"
+    source_loc: "src/main/java/ple/common/Config.java:8"
+    source: env
+    default_value: "false"
+    must_appear_in_target: true
+    notes: "Formats numeric card keys as four hexadecimal digits."
+  - key: "ple.reducers"
+    source_loc: "src/main/java/ple/common/Config.java:10"
+    source: env
+    default_value: "0"
+    must_appear_in_target: true
+    notes: "Fixed reducer count override."
+  - key: "ple.reducer.bytes"
+    source_loc: "src/main/java/ple/common/Config.java:11"
+    source: env
+    default_value: "268435456"
+    must_appear_in_target: true
+    notes: "Target bytes per automatically sized reducer."
+  - key: "ple.reducers.max"
+    source_loc: "src/main/java/ple/common/Config.java:12"
+    source: env
+    default_value: "200"
+    must_appear_in_target: true
+    notes: "Maximum reducer count."

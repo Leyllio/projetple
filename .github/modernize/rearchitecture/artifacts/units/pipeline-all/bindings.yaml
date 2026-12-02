@@ -1,0 +1,27 @@
+unit: pipeline-all
+bindings:
+  - type: route-declaration
+    name: "clean"
+    source_loc: "src/main/java/ple/Main.java:34"
+    target: "ple.Main.run(String[])"
+    must_appear_in_target: true
+    notes: "CLI subcommand for cleaning."
+  - type: route-declaration
+    name: "graph"
+    source_loc: "src/main/java/ple/Main.java:36"
+    target: "ple.Main.run(String[])"
+    must_appear_in_target: true
+    notes: "CLI subcommand for graph generation."
+  - type: route-declaration
+    name: "stats"
+    source_loc: "src/main/java/ple/Main.java:38"
+    target: "ple.Main.run(String[])"
+    must_appear_in_target: true
+    notes: "CLI subcommand for statistics."
+  - type: route-declaration
+    name: "all"
+    source_loc: "src/main/java/ple/Main.java:40"
+    target: "ple.Main.run(String[])"
+    must_appear_in_target: true
+    notes: "CLI subcommand for the complete pipeline."
+runtime_config: []

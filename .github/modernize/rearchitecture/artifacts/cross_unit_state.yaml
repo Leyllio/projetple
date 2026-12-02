@@ -1,0 +1,60 @@
+flows:
+  - name: "cleaned game handoff"
+    medium: file
+    key: "clean directory tab-separated GameRecord"
+    writer:
+      unit: cleaning-job
+      source_loc: "src/main/java/ple/cleaning/CleaningJob.java:163"
+    reader:
+      unit: graph-job
+      source_loc: "src/main/java/ple/graph/GraphJob.java:32"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Compare cleaned rows to the 9 fields parsed by GameRecord.fromLine."
+    notes: "The all pipeline passes clean output as graph input."
+
+  - name: "node and edge output handoff"
+    medium: file
+    key: "part-* node and edge directories"
+    writer:
+      unit: graph-job
+      source_loc: "src/main/java/ple/graph/GraphJob.java:139"
+    reader:
+      unit: stats-job
+      source_loc: "src/main/java/ple/stats/StatsJob.java:128"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify node key/count fields and edge key/count/win fields remain tab-separated."
+    notes: "Stats merge reads part-* node files and cache link, then reads edge part-* files."
+
+  - name: "node cache distributed context"
+    medium: distributed-cache
+    key: "#nodes.tsv"
+    writer:
+      unit: stats-job
+      source_loc: "src/main/java/ple/stats/StatsJob.java:157"
+    reader:
+      unit: stats-job
+      source_loc: "src/main/java/ple/stats/StatsJob.java:44"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify cache URI resolution and nodeCounts loading on a mapper setup."
+    notes: "Hadoop DistributedCache passes merged nodes to each StatsMapper."
+
+  - name: "statistics file to Python analysis"
+    medium: file
+    key: "semicolon stats rows"
+    writer:
+      unit: stats-job
+      source_loc: "src/main/java/ple/stats/StatsJob.java:68"
+    reader:
+      unit: python-analysis
+      source_loc: "python/analyse.py:5"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Run the analysis script against an actual merged stats output."
+    notes: "Java emits tab-separated internal rows whose merged CSV is consumed with semicolon fields by the Python script."

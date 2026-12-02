@@ -1,0 +1,21 @@
+unit: stats-job
+bindings:
+  - type: route-declaration
+    name: "stats"
+    source_loc: "src/main/java/ple/stats/StatsJob.java:128"
+    target: "ple.stats.StatsJob.run(String[])"
+    must_appear_in_target: true
+    notes: "CLI tool entry accepts nodesDir, edgesDir, output, and cacheFile."
+  - type: convention
+    name: "DistributedCache #nodes.tsv"
+    source_loc: "src/main/java/ple/stats/StatsJob.java:157"
+    target: "ple.stats.StatsJob.StatsMapper"
+    must_appear_in_target: true
+    notes: "The cache URI appends #nodes.tsv and StatsMapper reads it from getCacheFiles."
+runtime_config:
+  - key: "ple.stats.nall"
+    source_loc: "src/main/java/ple/stats/StatsJob.java:33"
+    source: code
+    default_value: "1"
+    must_appear_in_target: true
+    notes: "Internal Configuration key set to merged node occurrence total, used by the prediction formula."

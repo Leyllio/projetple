@@ -1,0 +1,7 @@
+unit: pipeline-all
+commit: false
+candidate_splits:
+  - id: "src/main/java/ple/Main.java:29-70"
+    drivers: [concern_split, lifecycle_split]
+    rationale: "The CLI dispatcher combines argument parsing and four subcommand lifecycles; design may separate dispatch from orchestration without changing this analysis."
+    source_slice: {file: "src/main/java/ple/Main.java", lines: [29, 70]}

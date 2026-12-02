@@ -95,6 +95,26 @@ Outliers : `00;5b`, `21;5b`, `3c;5b`, `5b;5c`
 
 ---
 
+## Benchmark 1M
+
+`raw_data_1M.json` — 1 000 000 lignes
+
+- 984 624 parties propres finales
+- 7 381 couples statistiques
+- pente `7.693081`
+- ordonnée `217.950448`
+- R² `0.973548`
+- χ²/ddl `52055.1038`
+
+Les auto-matchs présentent les écarts les plus importants.
+
+Résultat 1M : rejet fort de l’uniformité.
+À confirmer sur le benchmark 10M puis le master dataset.
+
+Graphique Matplotlib : [nuage observé vs attendu avec régression](../data/generated/resultat_1M.png)
+
+---
+
 ## Perspectives
 
 - tester toutes les tailles d'archétypes (`1-8`)

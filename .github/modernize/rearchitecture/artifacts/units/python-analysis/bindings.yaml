@@ -1,0 +1,4 @@
+unit: python-analysis
+bindings: []
+reason: "Standalone Python CLI has no framework annotations or dependency-injection wiring."
+runtime_config: []

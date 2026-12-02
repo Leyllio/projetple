@@ -1,0 +1,34 @@
+unit: python-analysis
+side_effects:
+  - source_loc: "python/analyse.py:103"
+    effect: "Writes an SVG scatter/regression plot to the requested output path."
+    must_preserve: true
+  - source_loc: "python/analyse.py:119"
+    effect: "Optionally writes a PNG when matplotlib is available and output ends in .png."
+    must_preserve: false
+branches:
+  - source_loc: "python/analyse.py:157"
+    condition: "No valid CSV rows are found"
+    behavior: "Print an error to stderr and return exit code 1."
+    must_preserve: true
+  - source_loc: "python/analyse.py:206"
+    condition: "--details is enabled"
+    behavior: "Print detailed residual and outlier statistics."
+    must_preserve: true
+  - source_loc: "python/analyse.py:181"
+    condition: "--chi2 is enabled"
+    behavior: "Print chi-square statistic and degrees of freedom."
+    must_preserve: true
+error_paths:
+  - source_loc: "python/analyse.py:157"
+    trigger: "Input contains no valid rows"
+    outcome: "Print no valid lines and return 1."
+    contract: "Process exit code 1"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "python/analyse.py:151"
+    scope: "Single-process file read and plot write; no transaction."
+    isolation: "not applicable"
+    must_preserve: true

@@ -1,0 +1,22 @@
+user_intent:
+  raw_request: "Analyse de projet en entier"
+  inferred_acceptance:
+    - "Complete project architecture inventory"
+    - "Source-anchored unit and contract artifacts"
+  cleanup_required: false
+strategy: minimal_runtime
+runtime_reachable:
+  - src/main/java/ple/Main.java
+  - src/main/java/ple/cleaning/CleaningJob.java
+  - src/main/java/ple/graph/GraphJob.java
+  - src/main/java/ple/stats/StatsJob.java
+  - python/analyse.py
+must_rewrite: []
+copy_as_is: []
+legacy_allowed_to_remain: []
+defer_cleanup:
+  - "No implementation rewrite was requested; no cleanup scope is committed."
+full_rewrite_reason: null
+implementation_rule: >
+  This artifact records analysis scope only. There is no implementation rewrite scope:
+  source anchors and runtime-reachable files are discovery evidence, not rewrite targets.

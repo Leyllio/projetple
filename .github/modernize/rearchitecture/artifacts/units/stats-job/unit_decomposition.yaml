@@ -1,0 +1,7 @@
+unit: stats-job
+commit: false
+candidate_splits:
+  - id: "src/main/java/ple/stats/StatsJob.java:97-178"
+    drivers: [concern_split, lifecycle_split]
+    rationale: "Node-cache construction and edge-statistics mapping are separate phases with a file-mediated dependency; design may split orchestration without changing the cache contract."
+    source_slice: {file: "src/main/java/ple/stats/StatsJob.java", lines: [97, 178]}

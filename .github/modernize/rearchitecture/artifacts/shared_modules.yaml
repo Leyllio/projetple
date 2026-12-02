@@ -1,0 +1,74 @@
+modules:
+  - name: config
+    kind: config
+    source_loc: "src/main/java/ple/common/Config.java:3"
+    used_by_units:
+      - cleaning-job
+      - graph-job
+    fields:
+      - name: timeWindow
+        type: "Config.timeWindow(Configuration)"
+      - name: timeTolerance
+        type: "Config.timeTolerance(Configuration)"
+      - name: deckSize
+        type: "Config.deckSize(Configuration)"
+      - name: archetypeSizes
+        type: "Config.archetypeSizes(Configuration)"
+      - name: archetypeHex
+        type: "Config.archetypeHex(Configuration)"
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Centralizes Hadoop Configuration keys and defaults used by cleaning and graph jobs."
+
+  - name: game-record
+    kind: dto
+    source_loc: "src/main/java/ple/common/GameRecord.java:3"
+    used_by_units:
+      - cleaning-job
+      - graph-job
+    fields:
+      - name: canonicalOrder
+        type: "GameRecord"
+      - name: fromLine
+        type: "GameRecord"
+      - name: toLine
+        type: "String"
+      - name: playerA
+        type: "String"
+      - name: playerB
+        type: "String"
+      - name: deckA
+        type: "String"
+      - name: deckB
+        type: "String"
+      - name: round
+        type: "String"
+      - name: time
+        type: "String"
+      - name: winner
+        type: "int"
+      - name: bucketOne
+        type: "long"
+      - name: bucketTwo
+        type: "long"
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Stable tab-separated internal record shared by cleaning and graph processing."
+
+  - name: job-util
+    kind: utility
+    source_loc: "src/main/java/ple/common/JobUtil.java:13"
+    used_by_units:
+      - cleaning-job
+      - graph-job
+    fields:
+      - name: configureReducers
+        type: "int"
+      - name: configureIntermediateCompression
+        type: "void"
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Shared Hadoop job configuration for reducer sizing and compression."

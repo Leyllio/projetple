@@ -1,0 +1,7 @@
+unit: python-analysis
+commit: false
+candidate_splits:
+  - id: "python/analyse.py:1-149"
+    drivers: [concern_split]
+    rationale: "CSV parsing, regression, residual analysis, and graphical output are separable concerns; design may isolate modules if needed."
+    source_slice: {file: "python/analyse.py", lines: [1, 149]}

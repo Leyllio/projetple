@@ -1,0 +1,7 @@
+unit: graph-job
+commit: false
+candidate_splits:
+  - id: "src/main/java/ple/graph/GraphJob.java:32-78"
+    drivers: [execution_model_split, concern_split]
+    rationale: "Node emission and edge Cartesian-product emission have distinct cardinality and aggregate semantics; design may isolate them without changing the observed outputs."
+    source_slice: {file: "src/main/java/ple/graph/GraphJob.java", lines: [32, 78]}

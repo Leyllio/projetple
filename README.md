@@ -42,7 +42,15 @@ java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
   all file:///home/mpetry/projetPLE/sample_raw.jsonl file:///home/mpetry/projetPLE/out
 
 python3 python/analyse.py stats.csv resultat.svg
+
+# Graphique Matplotlib au format PNG (nuage de points + régression linéaire)
+python3 -m pip install -r requirements.txt
+python3 python/analyse.py stats.csv resultat.png
 ```
+
+Le format SVG fonctionne sans dépendance supplémentaire. Le format PNG utilise Matplotlib
+et montre les valeurs attendues en abscisse, les valeurs observées en ordonnée, la droite
+de régression linéaire ainsi que la diagonale d’égalité.
 
 Le job `clean` attend quatre arguments : `clean <rawInput> <temporaryLines> <temporaryGames> <output>`.
 

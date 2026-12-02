@@ -1,0 +1,37 @@
+unit: graph-job
+side_effects:
+  - source_loc: "src/main/java/ple/graph/GraphJob.java:43"
+    effect: "Emits node archetype records with count and win count."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/graph/GraphJob.java:69"
+    effect: "Emits canonical unordered archetype-pair records with pair count and directional wins."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/graph/GraphJob.java:97"
+    effect: "Submits node and edge jobs independently and waits for both completions."
+    must_preserve: true
+branches:
+  - source_loc: "src/main/java/ple/graph/GraphJob.java:34"
+    condition: "A cleaned record cannot be parsed"
+    behavior: "Increment INVALID_RECORD and skip the record."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/graph/GraphJob.java:69"
+    condition: "A winner is player A or player B"
+    behavior: "Assign a win to the corresponding side in the canonical pair."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/graph/GraphJob.java:125"
+    condition: "Nodes and edges are both submitted"
+    behavior: "Return success only when both jobs complete successfully."
+    must_preserve: true
+error_paths:
+  - source_loc: "src/main/java/ple/graph/GraphJob.java:116"
+    trigger: "Fewer than three CLI arguments"
+    outcome: "Print usage and return exit code 2."
+    contract: "Process exit code 2"
+    must_preserve: true
+concurrency:
+  model: thread-pool
+  tx_boundary:
+    source_loc: "src/main/java/ple/graph/GraphJob.java:123"
+    scope: "Node and edge jobs are independent submitted MapReduce jobs; no atomic cross-output transaction."
+    isolation: "not applicable"
+    must_preserve: true

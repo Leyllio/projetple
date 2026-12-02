@@ -1,0 +1,7 @@
+unit: cleaning-job
+commit: false
+candidate_splits:
+  - id: "src/main/java/ple/cleaning/CleaningJob.java:33-115"
+    drivers: [concern_split, lifecycle_split]
+    rationale: "Normalization, exact-line deduplication, and mirror-game deduplication are distinct MapReduce stages; design may split stages while preserving the sequential orchestration."
+    source_slice: {file: "src/main/java/ple/cleaning/CleaningJob.java", lines: [33, 115]}

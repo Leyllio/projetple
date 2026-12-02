@@ -6,5 +6,4 @@ target/
 __pycache__/
 *.pyc
 output/
-data/generated/
 lsd.txt

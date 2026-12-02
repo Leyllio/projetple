@@ -1,0 +1,51 @@
+unit: cleaning-job
+bindings:
+  - type: route-declaration
+    name: "clean"
+    source_loc: "src/main/java/ple/cleaning/CleaningJob.java:120"
+    target: "ple.cleaning.CleaningJob.run(String[])"
+    must_appear_in_target: true
+    notes: "CLI tool entry accepts rawInput, temporaryLines, temporaryGames, and output."
+runtime_config:
+  - key: "ple.time.window.ms"
+    source_loc: "src/main/java/ple/common/Config.java:5"
+    source: env
+    default_value: "5000"
+    must_appear_in_target: true
+    notes: "Time bucket width in milliseconds."
+  - key: "ple.time.tolerance.ms"
+    source_loc: "src/main/java/ple/common/Config.java:6"
+    source: env
+    default_value: "3000"
+    must_appear_in_target: true
+    notes: "Tolerance used to emit a record into an adjacent time bucket."
+  - key: "ple.deck.size"
+    source_loc: "src/main/java/ple/common/Config.java:9"
+    source: env
+    default_value: "8"
+    must_appear_in_target: true
+    notes: "Required deck/card array size."
+  - key: "ple.reducers"
+    source_loc: "src/main/java/ple/common/Config.java:10"
+    source: env
+    default_value: "0"
+    must_appear_in_target: true
+    notes: "Fixed reducer count override; zero means automatic sizing."
+  - key: "ple.reducer.bytes"
+    source_loc: "src/main/java/ple/common/Config.java:11"
+    source: env
+    default_value: "268435456"
+    must_appear_in_target: true
+    notes: "Target input bytes per automatically sized reducer."
+  - key: "ple.reducers.max"
+    source_loc: "src/main/java/ple/common/Config.java:12"
+    source: env
+    default_value: "200"
+    must_appear_in_target: true
+    notes: "Maximum automatically sized reducer count."
+  - key: "ple.compress.intermediate"
+    source_loc: "src/main/java/ple/common/Config.java:13"
+    source: env
+    default_value: "false"
+    must_appear_in_target: true
+    notes: "Compresses intermediate cleaning outputs when enabled."

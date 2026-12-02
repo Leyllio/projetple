@@ -9,7 +9,8 @@
   trois jobs de nettoyage, intérêt de la compression et du parallélisme).
 - [ ] **Rendu 2.c** : benchmark multi-tailles (`100K`, `200K`, `500K`, `1M`, `10M`, master) avec temps
   d'exécution **et** compteurs d'E/S map/reduce (`Bytes Read`, `Bytes Written`, records) à insérer dans
-  `report/rapport.md`. Le rapport ne contient encore que l'échantillon de 123 points. A/B 1M en cours.
+  `report/rapport.md`. Le benchmark 1M est terminé ; les résultats sont disponibles dans
+  `data/generated/stats_1M.csv` et `data/generated/resultat_1M.svg`. Les tailles restantes sont à exécuter.
 - [ ] **Partie IV / rendu 2.d** : refaire l'analyse statistique sur le master dataset (35 M parties)
   et conclure sur l'uniformité. Référence 100K : pente `7.647053`, R² `0.971616`, χ²/ddl ≈ `5197`
   (rejet, dominé par les auto-matchs `u;u`).
@@ -21,7 +22,7 @@
 - [x] Datasets déjà présents dans HDFS sur LSD (aucune extraction nécessaire) :
   `/user/auber/data_ple/clash_royale/` → `raw_data.json` (21,5 Go, ~35M parties),
   `raw_data_10M.json`, `raw_data_1M.json`, `raw_data_500K.json`, `raw_data_200K.json`, `raw_data_100K.json`.
-- [ ] Recompiler et réuploader le jar après chaque modification Java :
+- [x] Recompiler et réuploader le jar pour le benchmark 1M :
   ```bash
   mvn test package
   scp target/ple-projet.jar lsd:/home/mpetry/projetPLE/

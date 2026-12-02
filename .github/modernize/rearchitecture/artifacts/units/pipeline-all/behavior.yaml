@@ -1,0 +1,41 @@
+unit: pipeline-all
+side_effects:
+  - source_loc: "src/main/java/ple/Main.java:60"
+    effect: "Creates temporary and cleaned HDFS/local directories and writes cleaning output."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/Main.java:66"
+    effect: "Writes node and edge MapReduce outputs."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/Main.java:70"
+    effect: "Merges node counts into cache/nodes.tsv and writes statistics output."
+    must_preserve: true
+branches:
+  - source_loc: "src/main/java/ple/Main.java:38"
+    condition: "Arguments are empty or command is unknown"
+    behavior: "Print CLI usage and return exit code 2."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/Main.java:54"
+    condition: "An all invocation does not contain exactly two arguments"
+    behavior: "Print all usage and return exit code 2."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/Main.java:61"
+    condition: "Cleaning job exits non-zero"
+    behavior: "Stop pipeline and return cleaning exit code."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/Main.java:67"
+    condition: "Graph job exits non-zero"
+    behavior: "Stop pipeline and return graph exit code."
+    must_preserve: true
+error_paths:
+  - source_loc: "src/main/java/ple/Main.java:29"
+    trigger: "Exception thrown by a ToolRunner job"
+    outcome: "Exception propagates to ToolRunner; process exits through System.exit."
+    contract: "Non-zero process exit"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "src/main/java/ple/Main.java:60"
+    scope: "No database transaction; each MapReduce job is a separate sequential synchronization boundary in all mode."
+    isolation: "not applicable"
+    must_preserve: true

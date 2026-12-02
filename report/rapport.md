@@ -80,6 +80,44 @@ Résultats sur l'échantillon (non représentatif, 123 points) :
 
 Ces valeurs servent uniquement à valider la chaîne de traitement. L'interprétation statistique doit être faite sur le master dataset.
 
+## 6 bis. Résultats réels sur l’échantillon 1M
+
+Le pipeline complet a été exécuté sur LSD le 2 décembre 2026 avec `ple.archetype.sizes=1` sur
+`raw_data_1M.json`. Le fichier [stats_1M.csv](../data/generated/stats_1M.csv) contient 7 381
+couples observés. Les compteurs principaux sont :
+
+- `RAW_LINES = 1 000 000`
+- `INVALID_RECORD = 6 919`
+- `EXACT_DUPLICATES = 7 410`
+- `CLEAN_RECORDS = 984 624` sur le job final
+- `GAME_DUPLICATES = 589 299` sur le job final
+- `NODE_EMISSIONS = 15 753 984`
+- `EDGE_EMISSIONS = 63 015 936`
+- `STATS_ROWS = 7 381`
+- `MISSING_NODE = 0`
+- `LOADED_NODES = 121`
+
+L’analyse locale donne :
+
+- pente = `7.693081`
+- ordonnée = `217.950448`
+- `R² = 0.973548`
+- prévision moyenne = `1081.444`
+- χ² = `384114611.0157`
+- degrés de liberté = `7379`
+- χ²/ddl = `52055.1038`
+
+Le nuage de points ci-dessous a été généré avec Matplotlib : l’axe horizontal représente
+les rencontres attendues et l’axe vertical les rencontres observées. La droite rouge est
+la régression linéaire ; la diagonale grise représente l’égalité observé-attendu.
+
+![Nuage de points des rencontres observées et attendues, avec régression linéaire](../data/generated/resultat_1M.png)
+
+Ces résultats rejettent fortement l’hypothèse d’uniformité. Les plus grands écarts absolus sont
+observés sur les auto-matchs `69;69`, `5b;5b`, `65;65`, `0a;0a` et `5a;5a`. La conclusion
+reste limitée à l’échantillon 1M : elle doit être confirmée sur les benchmarks plus grands et
+sur le master dataset.
+
 ## 7. Commandes
 
 Construction :

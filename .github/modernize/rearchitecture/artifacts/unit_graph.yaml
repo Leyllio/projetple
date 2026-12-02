@@ -1,0 +1,153 @@
+units:
+  - name: pipeline-all
+    trigger: cli
+    trigger_detail: "ple.Main all <rawInput> <baseOutput>"
+    source_anchors:
+      - path: src/main/java/ple/Main.java
+        line: 38
+    exported_signature:
+      - method: "int ple.Main.run(String[])"
+        source_loc: "src/main/java/ple/Main.java:29"
+        stability: frozen
+      - method: "static void ple.Main.main(String[])"
+        source_loc: "src/main/java/ple/Main.java:87"
+        stability: frozen
+    dynamic_entrypoints:
+      - target: "ple.cleaning.CleaningJob"
+        mechanism: convention
+        source_loc: "src/main/java/ple/Main.java:60"
+      - target: "ple.graph.GraphJob"
+        mechanism: convention
+        source_loc: "src/main/java/ple/Main.java:66"
+      - target: "ple.stats.StatsJob"
+        mechanism: convention
+        source_loc: "src/main/java/ple/Main.java:70"
+    depends_on:
+      - unit: cleaning-job
+        via: "ToolRunner.run(CleaningJob, [rawInput, tmp-clean, tmp-games, clean])"
+      - unit: graph-job
+        via: "ToolRunner.run(GraphJob, [clean, nodes, edges])"
+      - unit: stats-job
+        via: "ToolRunner.run(StatsJob, [nodes, edges, stats, cache/nodes.tsv])"
+    shared_refs: []
+
+  - name: cleaning-job
+    trigger: cli
+    trigger_detail: "ple.Main clean <rawInput> <temporaryLines> <temporaryGames> <output>"
+    source_anchors:
+      - path: src/main/java/ple/cleaning/CleaningJob.java
+        line: 120
+    exported_signature:
+      - method: "int ple.cleaning.CleaningJob.run(String[])"
+        source_loc: "src/main/java/ple/cleaning/CleaningJob.java:120"
+        stability: frozen
+      - method: "static void ple.cleaning.CleaningJob.main(String[])"
+        source_loc: "src/main/java/ple/cleaning/CleaningJob.java:206"
+        stability: frozen
+    dynamic_entrypoints:
+      - target: "ple.cleaning.CleaningJob.NormalizeMapper"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/cleaning/CleaningJob.java:129"
+      - target: "ple.cleaning.CleaningJob.UniqueLineReducer"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/cleaning/CleaningJob.java:132"
+      - target: "ple.cleaning.CleaningJob.GameKeyMapper"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/cleaning/CleaningJob.java:141"
+      - target: "ple.cleaning.CleaningJob.UniqueGameReducer"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/cleaning/CleaningJob.java:145"
+      - target: "ple.cleaning.CleaningJob.SingleGameKeyMapper"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/cleaning/CleaningJob.java:163"
+    depends_on: []
+    shared_refs:
+      - module: config
+        used_fields:
+          - timeWindow
+          - timeTolerance
+          - deckSize
+      - module: game-record
+        used_fields:
+          - canonicalOrder
+          - fromLine
+          - toLine
+      - module: job-util
+        used_fields:
+          - configureReducers
+          - configureIntermediateCompression
+
+  - name: graph-job
+    trigger: cli
+    trigger_detail: "ple.Main graph <cleanInput> <nodesOutput> <edgesOutput>"
+    source_anchors:
+      - path: src/main/java/ple/graph/GraphJob.java
+        line: 116
+    exported_signature:
+      - method: "int ple.graph.GraphJob.run(String[])"
+        source_loc: "src/main/java/ple/graph/GraphJob.java:116"
+        stability: frozen
+      - method: "static void ple.graph.GraphJob.main(String[])"
+        source_loc: "src/main/java/ple/graph/GraphJob.java:175"
+        stability: frozen
+    dynamic_entrypoints:
+      - target: "ple.graph.GraphJob.NodeMapper"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/graph/GraphJob.java:139"
+      - target: "ple.graph.GraphJob.EdgeMapper"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/graph/GraphJob.java:140"
+      - target: "ple.graph.GraphJob.SumCombiner"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/graph/GraphJob.java:106"
+      - target: "ple.graph.GraphJob.SumReducer"
+        mechanism: annotation-scan
+        source_loc: "src/main/java/ple/graph/GraphJob.java:107"
+    depends_on: []
+    shared_refs:
+      - module: config
+        used_fields:
+          - archetypeSizes
+          - archetypeHex
+      - module: game-record
+        used_fields:
+          - fromLine
+      - module: job-util
+        used_fields:
+          - configureReducers
+
+  - name: stats-job
+    trigger: cli
+    trigger_detail: "ple.Main stats <nodesDir> <edgesDir> <output> <cacheFile>"
+    source_anchors:
+      - path: src/main/java/ple/stats/StatsJob.java
+        line: 128
+    exported_signature:
+      - method: "int ple.stats.StatsJob.run(String[])"
+        source_loc: "src/main/java/ple/stats/StatsJob.java:128"
+        stability: frozen
+      - method: "static void ple.stats.StatsJob.main(String[])"
+        source_loc: "src/main/java/ple/stats/StatsJob.java:181"
+        stability: frozen
+    dynamic_entrypoints:
+      - target: "ple.stats.StatsJob.StatsMapper"
+        mechanism: convention
+        source_loc: "src/main/java/ple/stats/StatsJob.java:155"
+    depends_on: []
+    shared_refs: []
+
+  - name: python-analysis
+    trigger: cli
+    trigger_detail: "python3 python/analyse.py [--chi2] [--details] <stats-csv> [output.svg]"
+    source_anchors:
+      - path: python/analyse.py
+        line: 151
+    exported_signature:
+      - method: "python analyse.py main(): int"
+        source_loc: "python/analyse.py:151"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: stats-job
+        via: "reads the merged stats CSV semicolon-delimited file"
+    shared_refs: []

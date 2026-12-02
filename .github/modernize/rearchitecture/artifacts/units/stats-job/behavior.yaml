@@ -1,0 +1,39 @@
+unit: stats-job
+side_effects:
+  - source_loc: "src/main/java/ple/stats/StatsJob.java:97"
+    effect: "Creates cache/nodes.tsv and writes merged node counts."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/stats/StatsJob.java:68"
+    effect: "Loads node counts into mapper memory and emits an observed/predicted statistics row."
+    must_preserve: true
+branches:
+  - source_loc: "src/main/java/ple/stats/StatsJob.java:60"
+    condition: "A cache file is unavailable"
+    behavior: "The mapper retains no node counts; edge rows with missing nodes are skipped."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/stats/StatsJob.java:71"
+    condition: "Edge columns or pair columns are malformed"
+    behavior: "Skip the edge row."
+    must_preserve: true
+  - source_loc: "src/main/java/ple/stats/StatsJob.java:78"
+    condition: "One or both archetype node counts are absent"
+    behavior: "Increment MISSING_NODE and skip the edge."
+    must_preserve: true
+error_paths:
+  - source_loc: "src/main/java/ple/stats/StatsJob.java:128"
+    trigger: "Fewer than four CLI arguments"
+    outcome: "Print usage and return exit code 2."
+    contract: "Process exit code 2"
+    must_preserve: true
+  - source_loc: "src/main/java/ple/stats/StatsJob.java:110"
+    trigger: "Malformed node cache line or numeric count"
+    outcome: "NumberFormatException or IOException may terminate the job."
+    contract: "MapReduce failure, process exit 1"
+    must_preserve: false
+concurrency:
+  model: thread-pool
+  tx_boundary:
+    source_loc: "src/main/java/ple/stats/StatsJob.java:97"
+    scope: "Node cache merge completes before the no-reducer statistics mapper starts."
+    isolation: "not applicable"
+    must_preserve: true
