@@ -93,7 +93,9 @@ benchmarks multi-tailles et analyse statistique).
   (`data/generated/archetype_stats_sample_100K_exact.csv`,
   `data/generated/resultat_archetypes_100K_sample.png`). L'ancien résumé arrondi à trois décimales
   est invalide et n'est plus utilisé.
-- [ ] Optionnel : récupérer une table de correspondance des identifiants de cartes pour remplacer les codes hex.
+- [x] Optionnel — **non retenu** : aucune table de correspondance officielle des identifiants
+  de cartes n'est fournie dans le sujet ni dans les données; les archétypes restent donc en
+  hexadécimal. Cette limite est documentée dans le rapport (§8).
 - [x] Commit et push demandés : `39cc8c7` (`origin/master`). Les changements après ce commit devront être
   commités et poussés séparément si demandé.
 

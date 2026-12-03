@@ -261,7 +261,8 @@ java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
 ## 8. Limites et perspectives
 
 - La dédup repose sur un bucket temporel et peut manquer deux enregistrements séparés de quelques secondes à cheval sur une frontière de minute ; le mécanisme à deux buckets réduit ce risque.
-- Sans table de correspondance des identifiants de cartes, les archétypes restent des codes hexadécimaux.
+- Sans table de correspondance des identifiants de cartes — aucune source officielle n'est fournie
+  dans le sujet ou les données — les archétypes restent des codes hexadécimaux.
 - Le passage à toutes les tailles d'archétypes multiplie fortement le nombre de nœuds/arêtes (255 archétypes par deck), à réserver à un échantillon ou à un cluster dimensionné.
 - Pour conclure sur l'uniformité, il faudra compléter l'analyse exploratoire par un test
   statistique adapté aux comptes, avec p-value et vérification des hypothèses et dépendances,

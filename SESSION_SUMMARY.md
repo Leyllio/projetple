@@ -117,9 +117,10 @@ python3 python/analyse.py --chi2 --details stats.csv resultat.svg
 7. **Mise à jour des slides** : Idem pour la présentation
 
 ### Optionnelles
-8. **Analyse approfondie** : Archétypes de taille 1-8
-9. **Table de correspondance** : Traduire les codes hex en noms de cartes
-10. **Commit Git** : Sauvegarder l'état actuel du projet
+8. **Analyse approfondie** : Archétypes de taille 1-8 — **fait** (100K, `stats-agg`, 957 s)
+9. **Table de correspondance** : Traduire les codes hex en noms de cartes — **non retenu**
+   (aucune table officielle dans le sujet ni les données; limite documentée)
+10. **Commit Git** : Sauvegarder l'état actuel du projet — **fait**
 
 ---
 
@@ -201,16 +202,18 @@ python3 python/analyse.py --chi2 --details stats.csv resultat.svg
 
 Avant de considérer le projet terminé :
 
-- [ ] Pipeline exécuté sur le master dataset
-- [ ] Résultats analysés avec `--chi2 --details`
-- [ ] Rapport mis à jour avec les vraies valeurs
-- [ ] Slides mis à jour avec les vraies valeurs
-- [ ] Conclusion statistique formulée
-- [ ] Outliers interprétés et documentés
-- [ ] Présentation finale préparée
+- [x] Pipeline exécuté sur le master dataset
+- [x] Résultats analysés avec `--chi2 --details`
+- [x] Rapport mis à jour avec les vraies valeurs
+- [x] Slides mis à jour avec les vraies valeurs
+- [x] Conclusion statistique formulée
+- [x] Outliers interprétés et documentés
+- [x] Présentation finale préparée
 
 ---
 
-**Dernière mise à jour** : 2026-12-01  
-**Statut** : Code terminé, données à traiter  
-**Prochaine action** : Extraction et traitement du master dataset sur LSD
+**Dernière mise à jour** : 2026-12-03
+
+**Statut** : Projet terminé (pipeline optimisé, analyses size-1 et 1–8, livrables à jour)
+
+**Prochaine action** : aucune obligatoire ; table des cartes non retenue faute de source officielle
