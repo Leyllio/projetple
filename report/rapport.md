@@ -186,6 +186,12 @@ Le χ²/ddl reste descriptif et n'est pas un test de significativité. L'ancien 
 sur des espérances arrondies à trois décimales et parfois nulles, est invalide et remplacé
 par ces valeurs.
 
+![Nuage de points indicatif des sous-decks 1–8 sur un échantillon du 100K](../data/generated/resultat_archetypes_100K_sample.png)
+
+Le nuage ci-dessus est un échantillon indicatif (4 155 paires, une toutes les 10⁶ lignes) :
+tracer les 4 154 904 411 arêtes n'aurait pas de sens. Le résumé exact reste celui du tableau
+et du fichier `archetype_stats_agg_100K.tsv`.
+
 ## 6 ter. Benchmarks multi-tailles
 
 Le temps mur couvre le pipeline complet (trois jobs de nettoyage, deux jobs du graphe et le job
@@ -200,6 +206,14 @@ de statistiques). Les octets lus/écrits sont la somme des compteurs Hadoop `Byt
 | 1M | 1 000 000 | 984 624 | 265 | 1,283 | 0,502 | 63,016 |
 | 10M | 10 000 000 | 9 897 667 | 357 | 12,882 | 5,041 | 633,451 |
 | Master | 37 804 227 | 37 567 098 | 458 | 48,732 | 19,130 | 2 404,294 |
+
+Les nuages de points correspondants sont dans `data/generated/resultat_<taille>.png`
+(`100K`, `200K`, `500K`, `1M`, `10M`, `full`) et sont générés par
+`python3 python/analyse.py data/generated/stats_<taille>_json.csv <sortie>.png --chi2`.
+
+Le jeu 200K ne contient pas de nouvelles parties uniques par rapport au 100K :
+100 262 doublons exacts sont éliminés et les 98 174 parties propres sont identiques.
+Ses métriques et son graphique sont donc logiquement identiques à ceux du 100K.
 
 Les compteurs par job — temps soumission→fin, Map/Reduce input/output records et octets lus/écrits —
 sont détaillés dans [benchmark_size1_jobs.csv](../data/generated/benchmark_size1_jobs.csv);
