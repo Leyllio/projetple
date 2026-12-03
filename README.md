@@ -103,6 +103,30 @@ Le master dataset est `raw_data.json` dans HDFS sous `/user/auber/data_ple/clash
 (21,5 Go, ~35 M parties). Chaque ligne contient `date`, `round`, `winner` (index 0/1
 du joueur gagnant) et `players[2]` avec `utag`, `ctag` et `deck` (16 hexadécimales,
 soit 8 cartes). `best_deck.json` est un fichier agrégé de 11 Mo, pas le master dataset.
+La déduplication miroir utilise la paire de decks canonique, le round et le bucket
+temporel : les tags joueurs ne sont pas nécessaires pour reconnaître A vs B et B vs A.
+
+## Analyse du master en decks complets
+
+L'analyse principale demandée par le sujet se fait avec un archétype par deck de huit cartes :
+
+```bash
+java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
+  -cp "$(hadoop classpath):ple-projet.jar" ple.Main \
+  -Dple.archetype.sizes=8 graph <cleanMaster> <nodesDir> <edgesDir>
+
+java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
+  -cp "$(hadoop classpath):ple-projet.jar" ple.Main \
+  -Dmapreduce.map.memory.mb=8192 -Dmapreduce.map.java.opts=-Xmx7168m \
+  -Dmapreduce.task.timeout=3600000 -Dple.archetype.sizes=8 \
+  stats-agg <nodesDir> <edgesDir> <statsAggDir> <cacheFile>
+```
+
+Sur le master, le graphe taille 8 contient 13 190 816 decks distincts et 31 182 348 paires
+observées. Le résumé exact (`stats-agg`) donne une pente de `1,149610`, une ordonnée de
+`0,993149`, `R² = 0,869603` et `χ²/ddl = 1 175 714,85` : l'uniformité est rejetée, certains
+couples de decks sont sur-représentés. Le cache de nœuds fait ~378 Mo ; 8 Go de mémoire par
+mapper sont nécessaires pour charger ses 13,2 M d'entrées sans timeout.
 
 Le parseur gère aussi un schéma générique à deux tableaux de huit cartes ; les chemins
 de champs peuvent être adaptés dans `JsonGameParser`.

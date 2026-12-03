@@ -89,7 +89,7 @@ def main():
     add_bullet_slide(presentation, "Données et nettoyage", [
         "Master dataset : environ 35 millions de parties en JSONL.",
         "Validation des deux decks de huit cartes et extraction du gagnant.",
-        "Déduplication exacte, déduplication miroir par joueurs/round/buckets, puis déduplication finale.",
+        "Déduplication exacte, déduplication miroir par decks/round/buckets, puis déduplication finale.",
         "Sortie nettoyée finale : un objet JSON normalisé par ligne.",
     ])
     add_bullet_slide(presentation, "Graphe des rencontres", [
@@ -105,10 +105,10 @@ def main():
         "Les résultats actuels sont exploratoires; le master a également été analysé.",
     ])
     add_bullet_slide(presentation, "Résultats à l'échelle", [
-        "100K : pente 7,647; 1M : 7,693; 10M : 7,725.",
-        "Master (37,8 M lignes) : 7 381 paires; pente 7,690; R² 0,973.",
-        "La pente s’écarte nettement de 1; les auto-matchs dominent les plus grands écarts.",
-        "Le χ²/ddl master vaut 1 992 564, mais reste descriptif : pas de p-value ni d'hypothèses vérifiées.",
+        "Cartes : 100K pente 7,647; 1M 7,693; 10M 7,725.",
+        "Master, cartes : 37,6 M parties; 7 381 paires; pente 7,690; R² 0,973.",
+        "Master, decks complets : 31 182 348 paires; pente 1,149610; R² 0,870.",
+        "L’uniformité est rejetée dans les deux modes; le χ²/ddl reste descriptif.",
     ])
     add_chart_slide(
         presentation,
@@ -118,12 +118,18 @@ def main():
     )
     add_chart_slide(
         presentation,
-        "Observé vs attendu — Master",
+        "Observé vs attendu — Master, cartes",
         ROOT / "data" / "generated" / "resultat_full.png",
         "Droite rouge : régression linéaire. Diagonale grise : observé = attendu.",
     )
+    add_chart_slide(
+        presentation,
+        "Observé vs attendu — Master, decks complets",
+        ROOT / "data" / "generated" / "resultat_full_size8.png",
+        "Échantillon de 31 183 paires. Droite rouge : régression linéaire.",
+    )
     add_bullet_slide(presentation, "Performance et suite", [
-        "Temps mur : 100K 148 s; 1M 265 s; 10M 357 s; master 326 s après optimisation (−29 %).",
+        "Temps mur final : 100K 147 s; 1M 218 s; 10M 276 s; master 326 s après optimisation (−29 %).",
         "Avec a archétypes par deck : 2a émissions de nœuds et jusqu’à a² émissions d’arêtes par partie.",
         "Cartes seules : 64 émissions d’arêtes; tailles 1–8 : jusqu’à 65 025 par partie.",
         "Sous-decks 1–8 sur 100K : 4,15 Md d’arêtes, pente 256,284, R² 0,959, χ²/ddl 1 161 048,6 en 957 s.",

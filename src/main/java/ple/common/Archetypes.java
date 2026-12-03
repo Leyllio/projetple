@@ -7,6 +7,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Génère les archétypes (sous-decks) à partir d'un deck de huit cartes.
+ *
+ * <p>Pour chaque taille demandée, l'implémentation énumère les combinaisons de cartes par
+ * masque de bits, trie les cartes et produit une représentation stable.</p>
+ */
 public final class Archetypes {
     private static final int HEX_DIGITS = 4;
     private static final String HEX_FORMAT = "%0" + HEX_DIGITS + "x";

@@ -22,6 +22,13 @@ import java.util.PriorityQueue;
 import ple.common.Config;
 import ple.common.JobUtil;
 
+/**
+ * Variante agrégée de {@link StatsJob} pour les très gros graphes.
+ *
+ * <p>Le job calcule les mêmes métriques en double précision mais n'écrit qu'une ligne
+ * {@code SUMMARY} et un top-K d'outliers, au lieu d'une ligne par arête. Il est utilisé
+ * pour l'étude 1–8 du 100K et pour les decks complets du master.</p>
+ */
 public final class AggregateStatsJob extends Configured implements Tool {
     private static final String NALL_KEY = "ple.stats.nall";
     private static final String FIELD_SEPARATOR = "\t";
@@ -296,7 +303,7 @@ public final class AggregateStatsJob extends Configured implements Tool {
         Path cacheFile = new Path(args[3]);
         long total = NodeCache.mergeNodes(conf, nodesDir, cacheFile);
         conf.setLong(NALL_KEY, Math.max(total, MIN_TOTAL_OCCURRENCES));
-        conf.setInt("mapreduce.task.timeout", 600_000);
+        conf.setInt("mapreduce.task.timeout", conf.getInt("mapreduce.task.timeout", 3_600_000));
         Job job = Job.getInstance(conf, "ple-stats-aggregate");
         job.setJarByClass(AggregateStatsJob.class);
         job.setMapperClass(AggregateMapper.class);

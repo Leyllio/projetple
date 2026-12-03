@@ -1,3 +1,5 @@
+> **Note 2026-12-03** : les chiffres de ce document sont historiques (ancienne clé de dédup et anciens runs). Les résultats finaux sont dans `PLAN/progress_2026-12-03.md` et `report/rapport.md`.
+
 # Contexte — Projet PLE 2025-2026
 
 ## Objectif

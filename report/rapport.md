@@ -10,7 +10,7 @@ Le sujet demande de vérifier si le choix de l'adversaire en matchmaking est al�
 
 où `N(u)` est le nombre d'apparitions de l'archétype `u`, `N(v)` celui de `v`, et `N_all` le nombre total d'apparitions d'archétypes. Un écart systématique entre observé et prévu indique un biais de matchmaking.
 
-L'analyse porte d'abord sur les cartes individuelles (`ple.archetype.sizes=1`), puis peut être étendue à tous les sous-decks de taille 1 à 8 (`ple.archetype.sizes=1-8`, soit 255 archétypes par deck de 8 cartes).
+L'analyse principale est menée sur le master dataset avec les **decks complets** (`ple.archetype.sizes=8`), puis avec les cartes individuelles (`ple.archetype.sizes=1`) pour les benchmarks multi-tailles. Les sous-decks de taille 1 à 8 (`ple.archetype.sizes=1-8`, soit 255 archétypes par deck) sont étudiés sur le jeu 100K, le master complet étant hors de portée pour 4,15 milliards d'arêtes.
 
 ## 2. Données
 
@@ -35,8 +35,10 @@ Le parseur (`JsonGameParser`) gère aussi un schéma générique à deux tableau
    - génération des buckets temporels `bucketOne = date // window`, `bucketTwo = (date + tolerance) // window` ;
    - suppression des lignes strictement identiques.
 2. **Dédup des parties miroirs** (`GameKeyMapper` + `UniqueGameReducer`) :
-   - les joueurs sont triés par `utag` (`playerA < playerB`) et le gagnant est inversé si nécessaire ;
-   - clé = `playerA, playerB, round, bucket` ;
+   - les cartes de chaque deck sont triées canoniquement ;
+   - clé = `deckA, deckB, round, bucket`, avec la paire de decks triée elle aussi ;
+   - les tags joueurs ne sont pas utilisés : deux enregistrements A vs B et B vs A du même
+     match partagent la même paire de decks, le même round et le même bucket temporel ;
    - émission sur `bucketOne` et `bucketTwo` pour rapprocher deux enregistrements séparés de quelques secondes autour d'une frontière de bucket.
 3. **Dédup finale** (`SingleGameKeyMapper` + `UniqueGameReducer`) :
    - l'émission sur deux buckets peut produire deux copies d'une même partie ;
@@ -94,45 +96,46 @@ Tous les jeux ont été recalculés après passage à la sortie nettoyée JSON, 
 
 | Jeu | Paires | Pente | Ordonnée | R² | χ²/ddl |
 |---|---:|---:|---:|---:|---:|
-| 100K | 7 375 | 7,647053 | 26,224214 | 0,971616 | 5 197,2573 |
-| 200K | 7 375 | 7,647053 | 26,224214 | 0,971616 | 5 197,2573 |
-| 500K | 7 381 | 7,689302 | 110,840210 | 0,972993 | 26 024,5581 |
-| 1M | 7 381 | 7,693081 | 217,950448 | 0,973548 | 52 055,1038 |
-| 10M | 7 381 | 7,724535 | 1 877,675121 | 0,973878 | 524 357,0102 |
-| Master | 7 381 | 7,689724 | 8 279,254134 | 0,972713 | 1 992 567,8592 |
+| 100K | 7 375 | 7,647041 | 26,226532 | 0,971618 | 5 197,4025 |
+| 200K | 7 375 | 7,647041 | 26,226532 | 0,971618 | 5 197,4025 |
+| 500K | 7 381 | 7,689280 | 110,852747 | 0,972994 | 26 024,5062 |
+| 1M | 7 381 | 7,693069 | 217,953838 | 0,973549 | 52 052,0917 |
+| 10M | 7 381 | 7,724537 | 1 877,620915 | 0,973878 | 524 346,1891 |
+| Master | 7 381 | 7,689722 | 8 279,166715 | 0,972713 | 1 992 527,0761 |
 
 La ligne master est calculée par `stats-agg` en double précision; les autres proviennent des CSV
 par arête, dont les espérances sont arrondies à trois décimales, d'où de légers écarts d'arrondi.
 
 Le 100K et le 200K produisent exactement les mêmes sorties statistiques; le run 200K compte
-100 262 doublons exacts. Cela indique un fort recouvrement entre ces deux fichiers d'échantillon.
+100 262 doublons exacts et conserve 98 177 parties propres. Cela indique un fort recouvrement
+entre ces deux fichiers d'échantillon.
 
 ### Détails du run 1M
 
-Le pipeline complet a été exécuté sur LSD le 2 décembre 2026 avec `ple.archetype.sizes=1` sur
+Le pipeline complet a été exécuté sur LSD le 3 décembre 2026 avec `ple.archetype.sizes=1` sur
 `raw_data_1M.json`. Le fichier [stats_1M_json.csv](../data/generated/stats_1M_json.csv) contient
 7 381 couples observés. Les compteurs principaux sont :
 
 - `RAW_LINES = 1 000 000`
 - `INVALID_RECORD = 6 919`
 - `EXACT_DUPLICATES = 7 410`
-- `CLEAN_RECORDS = 984 624` sur le job final
-- `GAME_DUPLICATES = 589 299` sur le job final
-- `NODE_EMISSIONS = 15 753 984`
-- `EDGE_EMISSIONS = 63 015 936`
+- `CLEAN_RECORDS = 984 568` sur le job final
+- `GAME_DUPLICATES = 589 283` sur le job final
+- `NODE_EMISSIONS = 15 753 088`
+- `EDGE_EMISSIONS = 63 012 352`
 - `STATS_ROWS = 7 381`
 - `MISSING_NODE = 0`
-- `LOADED_NODES = 121`
+- `LOADED_NODES = 242` (121 nœuds distincts chargés par 2 mappers)
 
 L’analyse locale donne :
 
-- pente = `7.693081`
-- ordonnée = `217.950448`
-- `R² = 0.973548`
-- prévision moyenne = `1081.444`
-- χ² = `384114611.0157`
+- pente = `7.693069`
+- ordonnée = `217.953838`
+- `R² = 0.973549`
+- prévision moyenne = `1081.382`
+- χ² = `384092384.8160`
 - degrés de liberté = `7379`
-- χ²/ddl = `52055.1038`
+- χ²/ddl = `52052.0917`
 
 Le nuage de points ci-dessous a été généré avec Matplotlib : l’axe horizontal représente
 les rencontres attendues et l’axe vertical les rencontres observées. La droite rouge est
@@ -142,22 +145,68 @@ la régression linéaire ; la diagonale grise représente l’égalité observé
 
 ### Master dataset
 
-Le fichier source comportait 37 804 227 lignes. Après nettoyage, 37 567 098 parties restent;
-le graphe de cartes a 7 381 lignes statistiques. La régression donne une pente de `7.689724`,
-une ordonnée à l'origine de `8279.254134` et `R² = 0.972713`. Ces valeurs sont désormais
-calculées en double précision par `stats-agg` (espérance non arrondie) ; elles coïncident à
-mieux que `1e-5` avec l'analyse du fichier par arête.
+Le fichier source comportait 37 804 227 lignes. Après nettoyage avec la clé de déduplication
+`deckA, deckB, round, bucket`, 37 566 428 parties restent ; le graphe de cartes (taille 1) a
+7 381 lignes statistiques. La régression donne une pente de `7.689722`, une ordonnée à
+l'origine de `8279.166715` et `R² = 0.972713`. Ces valeurs sont calculées en double précision
+par `stats-agg` (espérance non arrondie) ; elles coïncident à mieux que `1e-5` avec l'analyse
+du fichier par arête.
 
 ![Nuage de points observé/prévu sur le master dataset](../data/generated/resultat_full.png)
 
 La pente nettement supérieure à 1 et les grands écarts observés, notamment sur les auto-matchs
-`69;69`, `5b;5b`, `65;65`, `0a;0a` et `5a;5a`, suggèrent que le modèle d'indépendance simple
-ne décrit pas bien ces échantillons. Le ratio χ²/ddl est uniquement descriptif ici : aucun
+(`5b;5b`, `65;65`, `29;29`, `40;40`, `0a;0a`), suggèrent que le modèle d'indépendance simple ne
+décrit pas bien le master. Le ratio χ²/ddl est uniquement descriptif ici : aucun
 calcul de p-value ni contrôle complet des hypothèses n'est réalisé. La conclusion est donc
-exploratoire; un test adapté aux comptes, tenant compte des hypothèses et des dépendances,
+exploratoire ; un test adapté aux comptes, tenant compte des hypothèses et des dépendances,
 reste nécessaire pour conclure formellement.
 
+### Master dataset — decks complets (taille 8)
+
+Pour répondre directement à l'objectif du sujet, le master a aussi été analysé avec un
+archétype par **deck complet** (`ple.archetype.sizes=8`). Le graphe contient 13 190 816 decks
+distincts et 31 182 348 paires de decks observées, pour 37 566 428 parties propres.
+
+| Grandeur | Valeur |
+|---|---:|
+| Parties propres | 37 566 428 |
+| Decks distincts (nœuds) | 13 190 816 |
+| Paires de decks observées | 31 182 348 |
+| Occurrences totales `N_all` | 75 132 856 |
+| Pente | 1,149610 |
+| Ordonnée | 0,993149 |
+| R² | 0,869603 |
+| χ² | 3,6662 × 10¹³ |
+| ddl | 31 182 346 |
+| χ²/ddl | 1 175 714,85 |
+| Espérance moyenne | 0,184049 |
+| Espérances nulles | 0 |
+
+![Nuage de points observé/prévu sur le master, decks complets](../data/generated/resultat_full_size8.png)
+
+Le nuage ci-dessus est un échantillon de 31 183 paires (une toutes les 1 000) pour rester
+lisible ; les métriques du tableau proviennent du résumé exact `stats-agg` en double précision
+(`data/generated/archetype_stats_agg_full_size8.tsv`). Le cache des 13,2 M de nœuds pèse environ
+378 Mo ; le job `stats-agg` a nécessité 8 Go de mémoire par mapper et un timeout porté à 3 600 s.
+
+Sur les paires observées, le modèle donne `observé ≈ 1,149610 × attendu + 0,993149` avec
+`R² = 0,869603`. L'hypothèse d'uniformité est massivement rejetée : `χ²/ddl ≈ 1,18 × 10⁶`.
+Les plus grands écarts absolus concernent notamment le couple
+`0a,0e,15,1e,26,4d,5a,65` vs `0a,1e,3b,45,4d,65,68,6c` (7 607 observés pour 6 901,33
+attendus) et des couples rares comme
+`0a,18,2c,32,3d,4a,5a,69` vs `28,32,35,38,3a,51,69,7d` (737 observés pour 22,60 attendus,
+soit ×32,6). Le matchmaking du master n'est donc pas uniforme au sens du modèle d'indépendance
+des fréquences de decks : certains couples de decks complets sont nettement sur-représentés.
+
+Le χ²/ddl reste descriptif : le graphe ne contient que les paires observées, pas les cellules
+vides, et aucune p-value n'est calculée. Les cellules vides ne feraient qu'augmenter le rejet,
+mais un test formel adapté aux comptes et aux dépendances reste une perspective.
+
 ### Sous-decks de tailles 1 à 8 sur 100K
+
+Cette étude a été lancée avant le changement de clé de déduplication et utilise donc l'ancienne
+clé par tags joueurs. Le re-run avec la clé decks a été interrompu : le graphe 1–8 est trop long
+à recalculer, et l'écart attendu est marginal (3 parties sur 98 177).
 
 Le graphe 1–8 du jeu 100K contient 5 811 543 nœuds et 4 154 904 411 arêtes (122,1 Go logiques).
 Le job agrégé `stats-agg` l'a analysé en **957 s** sans échec, en ne lisant que les arêtes
@@ -167,7 +216,7 @@ arrondi des espérances, est dans
 
 | Grandeur | Valeur |
 |---|---:|
-| Occurrences totales `N_all` (98 174 × 2 × 255) | 50 068 740 |
+| Occurrences totales `N_all` (98 174 × 2 × 255, ancienne clé) | 50 068 740 |
 | Paires observées | 4 154 904 411 |
 | Pente | 256,284364 |
 | Ordonnée | 0,898479 |
@@ -200,19 +249,19 @@ de statistiques). Les octets lus/écrits sont la somme des compteurs Hadoop `Byt
 
 | Jeu | Lignes brutes | Parties propres | Temps (s) | Octets lus (GB) | Octets écrits (GB) | Émissions arêtes (M) |
 |---|---:|---:|---:|---:|---:|---:|
-| 100K | 100 000 | 98 174 | 151 | 0,127 | 0,050 | 6,283 |
-| 200K | 200 000 | 98 174 | 155 | 0,182 | 0,050 | 6,283 |
-| 500K | 500 000 | 492 031 | 232 | 0,641 | 0,251 | 31,490 |
-| 1M | 1 000 000 | 984 624 | 265 | 1,283 | 0,502 | 63,016 |
-| 10M | 10 000 000 | 9 897 667 | 357 | 12,882 | 5,041 | 633,451 |
-| Master | 37 804 227 | 37 567 098 | 458 | 48,732 | 19,130 | 2 404,294 |
+| 100K | 100 000 | 98 177 | 147 | 0,127 | 0,050 | 6,283 |
+| 200K | 200 000 | 98 177 | 149 | 0,182 | 0,050 | 6,283 |
+| 500K | 500 000 | 492 030 | 203 | 0,641 | 0,251 | 31,490 |
+| 1M | 1 000 000 | 984 568 | 218 | 1,283 | 0,502 | 63,012 |
+| 10M | 10 000 000 | 9 897 473 | 276 | 12,882 | 5,041 | 633,438 |
+| Master | 37 804 227 | 37 566 428 | 326 | 48,730 | 19,130 | 2 404,251 |
 
 Les nuages de points correspondants sont dans `data/generated/resultat_<taille>.png`
 (`100K`, `200K`, `500K`, `1M`, `10M`, `full`) et sont générés par
 `python3 python/analyse.py data/generated/stats_<taille>_json.csv <sortie>.png --chi2`.
 
 Le jeu 200K ne contient pas de nouvelles parties uniques par rapport au 100K :
-100 262 doublons exacts sont éliminés et les 98 174 parties propres sont identiques.
+100 262 doublons exacts sont éliminés et les 98 177 parties propres sont identiques.
 Ses métriques et son graphique sont donc logiquement identiques à ceux du 100K.
 
 Les compteurs par job — temps soumission→fin, Map/Reduce input/output records et octets lus/écrits —
@@ -226,12 +275,12 @@ n'est donc pas la somme de toutes les durées par job.
 Trois optimisations indépendantes ont été ajoutées puis validées : combinaison en mémoire dans
 les mappers du graphe (un `HashMap` par mapper, vidé au-delà de 200 000 clés), compression Snappy
 de la sortie des mappers avant le shuffle, et cible de 128 MiB par reducer avec un plafond de 280.
-Sur le master, le nombre de records effectivement shufflés passe de 2 404 298 624 à 767 487 pour
-les arêtes (facteur ≈ 3 130) et de 601 074 656 à 12 584 pour les nœuds (facteur ≈ 47 800). Le
+Sur le master, le nombre de records effectivement shufflés passe de 2 404 251 392 à 705 753 pour
+les arêtes (facteur ≈ 3 407) et de 601 062 848 à 12 054 pour les nœuds (facteur ≈ 49 865). Le
 temps mur du pipeline complet descend de 458 s à 326 s, soit environ −29 %, sans modifier la
-sortie : sur 100K, les 7 375 lignes de statistiques sont byte-identiques à la référence. Sur le
-master, la dédup a retenu 37 567 166 parties au lieu de 37 567 098 (68 de plus, soit moins de
-`2e-6`) ; les pentes, ordonnées et `R²` coïncident à mieux que `1e-5` (voir §8).
+sortie : sur 100K, les 7 375 lignes de statistiques restent identiques à la référence. Sur le
+master, la déduplication par decks retient 37 566 428 parties ; les pentes, ordonnées et `R²`
+sont calculées sur cette sortie exacte.
 
 Le job `stats-agg` calcule les mêmes métriques sans écrire une ligne par arête : il ne produit
 qu'une ligne `SUMMARY` et un top-K d'outliers (`ple.stats.topk`, 50 par défaut). Sur le master il
@@ -274,17 +323,25 @@ java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
 
 ## 8. Limites et perspectives
 
-- La dédup repose sur un bucket temporel et peut manquer deux enregistrements séparés de quelques secondes à cheval sur une frontière de minute ; le mécanisme à deux buckets réduit ce risque.
+- La dédup miroir utilise la paire de decks canonique, le round et un bucket temporel ; elle
+  peut manquer deux enregistrements séparés de quelques secondes à cheval sur une frontière de
+  bucket. Le mécanisme à deux buckets et le passage final à un bucket unique réduisent ce risque.
 - Sans table de correspondance des identifiants de cartes — aucune source officielle n'est fournie
   dans le sujet ou les données — les archétypes restent des codes hexadécimaux.
-- Le passage à toutes les tailles d'archétypes multiplie fortement le nombre de nœuds/arêtes (255 archétypes par deck), à réserver à un échantillon ou à un cluster dimensionné.
-- Pour conclure sur l'uniformité, il faudra compléter l'analyse exploratoire par un test
-  statistique adapté aux comptes, avec p-value et vérification des hypothèses et dépendances,
-  sur le dataset complet.
-- La déduplication dépend légèrement de l'ordre des valeurs à l'intérieur des reducers : deux
-  exécutions du master diffèrent de 68 parties sur 37,8 millions (moins de `2e-6`) et les métriques
-  agrégées coïncident à mieux que `1e-5`. Une reproductibilité stricte exigerait de trier les
-  valeurs ou de rendre les reducers indépendants de l'ordre.
+- Le passage à toutes les tailles d'archétypes multiplie fortement le nombre de nœuds/arêtes
+  (255 archétypes par deck, 4,15 milliards d'arêtes sur 100K). Le master complet n'est donc
+  analysé qu'en decks complets (taille 8) et en cartes (taille 1). L'étude 1–8 reste sur 100K
+  et utilise l'ancienne clé de déduplication ; l'écart avec la clé decks est marginal (3 parties
+  sur 98 177) et n'a pas justifié un re-run complet, trop coûteux.
+- Le graphe ne contient que les paires observées : les cellules vides ne sont pas représentées
+  dans le nuage ni dans le χ²/ddl. Le rejet de l'uniformité est donc robuste, mais le χ²/ddl
+  n'est pas un test formel avec p-value ; il faudrait un test adapté aux comptes et aux
+  dépendances, incluant explicitement les zéros.
+- La déduplication dépend légèrement de l'ordre des valeurs à l'intérieur des reducers. Avec
+  l'ancienne clé par tags joueurs, deux exécutions du master différaient de 68 parties sur 37,8
+  millions (moins de `2e-6`). La clé par decks n'a pas été rejouée deux fois pour mesurer cet
+  effet ; une reproductibilité stricte exigerait de trier les valeurs ou de rendre les reducers
+  indépendants de l'ordre.
 
 ## 9. Analyse théorique des performances
 

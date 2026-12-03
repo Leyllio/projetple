@@ -12,6 +12,10 @@ import ple.graph.GraphJob;
 import ple.stats.AggregateStatsJob;
 import ple.stats.StatsJob;
 
+/**
+ * Point d'entrée CLI : {@code clean}, {@code graph}, {@code stats}, {@code stats-agg}
+ * ou {@code all}.
+ */
 public final class Main extends Configured implements Tool {
     private static final String CMD_CLEAN = "clean";
     private static final String CMD_GRAPH = "graph";

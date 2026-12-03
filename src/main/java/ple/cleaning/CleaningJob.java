@@ -22,6 +22,14 @@ import ple.common.GameRecord;
 import ple.common.JobUtil;
 import ple.common.JsonGameParser;
 
+/**
+ * Partie I : nettoyage du master dataset.
+ *
+ * <p>Trois jobs MapReduce sont enchaînés : normalisation/déduplication exacte des lignes,
+ * déduplication des parties miroirs (A vs B et B vs A) puis déduplication finale pour les
+ * enregistrements à cheval sur deux buckets temporels. La clé miroir utilise la paire de
+ * decks canonique, le round et le bucket temporel, jamais les tags joueurs.</p>
+ */
 public final class CleaningJob extends Configured implements Tool {
     private static final String KEY_SEPARATOR = "\t";
     private static final String JSON_OUTPUT_KEY = "ple.clean.output.json";
@@ -82,6 +90,26 @@ public final class CleaningJob extends Configured implements Tool {
         }
     }
 
+    /**
+     * Construit la clé de déduplication d'une partie. Les deux decks sont triés pour que
+     * les enregistrements miroirs produisent exactement la même clé.
+     *
+     * @param record partie normalisée
+     * @param bucket bucket temporel (date / fenêtre)
+     * @return clé textuelle stable
+     */
+    static String gameKey(GameRecord record, long bucket) {
+        String firstDeck = record.deckA();
+        String secondDeck = record.deckB();
+        if (firstDeck.compareTo(secondDeck) > 0) {
+            String swap = firstDeck;
+            firstDeck = secondDeck;
+            secondDeck = swap;
+        }
+        return firstDeck + KEY_SEPARATOR + secondDeck + KEY_SEPARATOR
+                + record.round() + KEY_SEPARATOR + bucket;
+    }
+
     private abstract static class GameKeyMapperBase extends Mapper<LongWritable, Text, Text, Text> {
         protected GameRecord canonicalRecord(Text value, Context context) {
             GameRecord record = GameRecord.fromLine(value.toString());
@@ -93,8 +121,7 @@ public final class CleaningJob extends Configured implements Tool {
         }
 
         protected Text gameKey(GameRecord record, long bucket) {
-            return new Text(record.playerA() + KEY_SEPARATOR + record.playerB() + KEY_SEPARATOR
-                    + record.round() + KEY_SEPARATOR + bucket);
+            return new Text(CleaningJob.gameKey(record, bucket));
         }
     }
 

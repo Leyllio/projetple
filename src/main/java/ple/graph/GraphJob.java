@@ -24,6 +24,13 @@ import ple.common.CountsWritable;
 import ple.common.GameRecord;
 import ple.common.JobUtil;
 
+/**
+ * Partie II : construction des nœuds (archétypes) et des arêtes (paires d'archétypes).
+ *
+ * <p>Les mappers agrègent localement les occurrences dans une mémoire bornée, puis le
+ * reducer somme les compteurs et les victoires. Les arêtes sont stockées sous forme
+ * canonique afin que (u,v) et (v,u) désignent la même paire.</p>
+ */
 public final class GraphJob extends Configured implements Tool {
     private static final String PAIR_SEPARATOR = ";";
 

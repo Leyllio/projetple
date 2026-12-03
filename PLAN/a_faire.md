@@ -1,3 +1,5 @@
+> **Note 2026-12-03** : les chiffres de ce document sont historiques (ancienne clé de dédup et anciens runs). Les résultats finaux sont dans `PLAN/progress_2026-12-03.md` et `report/rapport.md`.
+
 # Suivi — Projet PLE 2025-2026
 
 Le PDF du sujet fait trois pages, mais il n’impose pas que le rapport fasse trois pages.
@@ -5,6 +7,16 @@ Le rapport doit couvrir les quatre éléments du rendu 2 (solution, performances
 benchmarks multi-tailles et analyse statistique).
 
 ## Reste à faire
+
+### Finalisation (état au 2026-12-03)
+
+- [ ] **Relire** `report/rapport.md`, `slides/slides.md` et `slides/notes-orales.md` avec les nouveaux chiffres.
+- [ ] **Décider pour l'étude 1–8 sur 100K** : accepter la limite documentée (ancienne clé, écart marginal)
+  ou relancer le graphe avec la clé decks (coût estimé : plusieurs heures).
+- [ ] **Commit/push** : tout est prêt mais non commité ; à faire seulement après validation explicite.
+- [ ] **Optionnel** : expliquer l'écart A/B 1M historique (1 vs 3 reducers) et trouver une table
+  officielle hex → nom des cartes.
+- [ ] **Soutenance** : vérifier le PPTX régénéré et répéter l'oral avec les nouvelles valeurs master taille 8.
 
 ### Livrables demandés
 

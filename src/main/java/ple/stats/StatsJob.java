@@ -19,6 +19,14 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Partie III : calcul observé/prévu pour chaque arête.
+ *
+ * <p>Le cache des nœuds est chargé dans chaque mapper via le DistributedCache. Pour une
+ * arête (u,v), le job écrit le nombre observé, les victoires et l'espérance
+ * {@code N(u) * N(v) / N_all}. Le résultat est un CSV par arête, utilisé pour les
+ * nuages de points et la régression.</p>
+ */
 public final class StatsJob extends Configured implements Tool {
     private static final String NALL_KEY = "ple.stats.nall";
     private static final String FIELD_SEPARATOR = "\t";

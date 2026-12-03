@@ -19,6 +19,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+/**
+ * Parseur tolérant des lignes JSON du master dataset et des schémas de test.
+ *
+ * <p>Il découvre les decks (chaîne hexadécimale ou tableau de cartes), les identifiants
+ * joueurs, le round, la date et le gagnant. Les dates sont converties en buckets temporels
+ * pour la déduplication des matchs miroirs.</p>
+ */
 public final class JsonGameParser {
     private static final Pattern DECK_FIELD = Pattern.compile("(?i)(deck|cards|cardids|card_ids|team)");
     private static final Pattern PLAYER_FIELD = Pattern.compile("(?i)(player|user|account|tag|^p[12]$)");

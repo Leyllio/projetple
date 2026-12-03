@@ -5,6 +5,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+/**
+ * Représentation normalisée d'une partie : joueurs, decks, round, date, gagnant et buckets.
+ *
+ * <p>Le format texte interne est utilisé entre les jobs de nettoyage ; le format JSON est
+ * utilisé comme sortie finale de la Partie I. {@link #canonicalOrder()} réordonne les deux
+ * joueurs pour rendre les enregistrements miroirs comparables.</p>
+ */
 public final class GameRecord {
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 

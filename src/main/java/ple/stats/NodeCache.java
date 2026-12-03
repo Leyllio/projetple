@@ -18,6 +18,12 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+/**
+ * Fusionne les compteurs de nœuds et charge le cache {@code nodes.tsv} dans les mappers.
+ *
+ * <p>Le cache est localisé par Hadoop ; {@link #load} essaie d'abord la copie locale
+ * avant de retomber sur une lecture HDFS.</p>
+ */
 public final class NodeCache {
     private static final String FIELD_SEPARATOR = "\t";
     private static final String PART_PREFIX = "part-";

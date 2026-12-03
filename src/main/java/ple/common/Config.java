@@ -2,6 +2,9 @@ package ple.common;
 
 import org.apache.hadoop.conf.Configuration;
 
+/**
+ * Clés de configuration Hadoop et valeurs par défaut du projet.
+ */
 public final class Config {
     public static final String TIME_WINDOW_MS = "ple.time.window.ms";
     public static final String TIME_TOLERANCE_MS = "ple.time.tolerance.ms";
