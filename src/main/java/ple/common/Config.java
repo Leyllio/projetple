@@ -12,6 +12,9 @@ public final class Config {
     public static final String REDUCER_BYTES = "ple.reducer.bytes";
     public static final String MAX_REDUCERS = "ple.reducers.max";
     public static final String COMPRESS_INTERMEDIATE = "ple.compress.intermediate";
+    public static final String COMPRESS_MAP_OUTPUT = "ple.compress.map.output";
+    public static final String GRAPH_COMBINE_ENTRIES = "ple.graph.combine.entries";
+    public static final String STATS_TOP_K = "ple.stats.topk";
 
     public static final long DEFAULT_TIME_WINDOW_MS = 5000L;
     public static final long DEFAULT_TIME_TOLERANCE_MS = 3000L;
@@ -19,6 +22,8 @@ public final class Config {
     public static final String DEFAULT_ARCHETYPE_SIZES = "1";
     public static final int MIN_ARCHETYPE_SIZE = 1;
     public static final int MAX_ARCHETYPE_SIZE = 8;
+    public static final int DEFAULT_GRAPH_COMBINE_ENTRIES = 200_000;
+    public static final int DEFAULT_STATS_TOP_K = 50;
 
     private Config() {
     }
@@ -49,6 +54,14 @@ public final class Config {
 
     public static boolean archetypeHex(Configuration conf) {
         return getBoolean(conf, ARCHETYPE_HEX, false);
+    }
+
+    public static int graphCombineEntries(Configuration conf) {
+        return Math.max(1, getInt(conf, GRAPH_COMBINE_ENTRIES, DEFAULT_GRAPH_COMBINE_ENTRIES));
+    }
+
+    public static int statsTopK(Configuration conf) {
+        return Math.max(1, getInt(conf, STATS_TOP_K, DEFAULT_STATS_TOP_K));
     }
 
     public static int[] archetypeSizes(Configuration conf) {

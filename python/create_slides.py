@@ -123,10 +123,10 @@ def main():
         "Droite rouge : régression linéaire. Diagonale grise : observé = attendu.",
     )
     add_bullet_slide(presentation, "Performance et suite", [
-        "Temps mur : 100K 151 s; 1M 265 s; 10M 357 s; master 458 s.",
+        "Temps mur : 100K 148 s; 1M 265 s; 10M 357 s; master 326 s après optimisation (−29 %).",
         "Avec a archétypes par deck : 2a émissions de nœuds et jusqu’à a² émissions d’arêtes par partie.",
         "Cartes seules : 64 émissions d’arêtes; tailles 1–8 : jusqu’à 65 025 par partie.",
-        "Étude des sous-decks 1–8 lancée sur 100K; résultats à confirmer.",
+        "Sous-decks 1–8 sur 100K : 4,15 Md d’arêtes, pente 256,284, R² 0,959, χ²/ddl 1 161 048,6 en 957 s.",
         "Les compteurs détaillés Map/Reduce sont consignés dans les CSV du dossier data/generated/.",
     ])
     presentation.save(OUTPUT)

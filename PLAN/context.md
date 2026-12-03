@@ -55,14 +55,18 @@ Un écart important entre `observé` et `prévu` indique un biais de matchmaking
   - 24 nœuds, 123 arêtes, 123 lignes de stats ;
   - `points=123`, `pente=2.126528`, `ordonnee=0.880780`, `R²=0.291313`.
 - Benchmarks size-1 relancés avec la sortie JSON sur 100K, 200K, 500K, 1M, 10M et master.
-  Temps mur : 151 s, 155 s, 232 s, 265 s, 357 s et 458 s.
+  Temps mur de référence : 151 s, 155 s, 232 s, 265 s, 357 s et 458 s. Après combinaison en
+  mémoire + compression Snappy + cible 128 Mo/reducer : 100K **148 s**, master **326 s** (−29 %).
 - Master : 37 804 227 lignes brutes, 37 567 098 parties finales, 7 381 paires stats,
-  pente `7.689723`, R² `0.972713`, χ²/ddl `1992564.1057`.
+  pente `7.689723`, R² `0.972713`, χ²/ddl `1992564.1057` (sortie par arête). Le job `stats-agg`
+  donne en double précision : pente `7.689724339`, ordonnée `8279.254134`, R² `0.972713276`,
+  χ²/ddl `1 992 567.86` en 29 s.
 - Les tableaux des compteurs détaillés Map/Reduce se trouvent dans
   `data/generated/benchmark_size1_jobs.csv` et `benchmark_size1_summary.csv`.
 - Graphiques Matplotlib disponibles pour 100K, 1M, 10M et master; `slides/presentation.pptx`
   a été régénéré avec les résultats master.
-- Étude `ple.archetype.sizes=1-8` en cours sur les parties nettoyées du jeu 100K. Le premier job
+- Étude `ple.archetype.sizes=1-8` **terminée** sur les parties nettoyées du jeu 100K (résultat
+  exact ci-dessous via `stats-agg`). Le premier job
   d'arêtes a échoué dans `MapTask$MapOutputBuffer$Buffer.write` avec
   `ArrayIndexOutOfBoundsException`; aucun résultat d'arêtes n'a été produit.
 - Le cluster expose `mapreduce.task.io.sort.mb=2047`, `mapreduce.map.memory.mb=4096` et
@@ -98,9 +102,16 @@ Un écart important entre `observé` et `prévu` indique un biais de matchmaking
   écritures sont sous `out_archetypes_100K_json_20261202*`.
 - Le lancement avec `hadoop jar ... ple.Main` affichait l'usage de `ple.Main`; l'invocation directe
   `java -Djava.library.path=... -cp "$(hadoop classpath):...jar" ple.Main -D...` a été validée.
-- Un fil oral de travail se trouve dans `slides/notes-orales.md`; il reste à y intégrer les résultats
-  1–8 une fois les jobs terminés.
-- Livrables écrits : `report/rapport.md`, `slides/slides.md`, `slides/presentation.pptx`, README mis à jour.
+- Le job `stats-agg` a remplacé le streaming séquentiel : **957 s**, 0 échec, 992 maps,
+  `MAP_OUTPUT_RECORDS=50 592`, `HDFS_BYTES_READ=131 246 138 094`, `SUMMARY_ROWS=1`,
+  `OUTLIER_ROWS=50`. Résultat exact dans `data/generated/archetype_stats_agg_100K.tsv` :
+  `N_all=50 068 740`, `points=4 154 904 411`, pente `256,284364`, ordonnée `0,898479`,
+  R² `0,959188`, χ²/ddl `1 161 048,60`, espérance moyenne `0,002489`, 0 espérance nulle.
+  L'ancien résumé arrondi (`%.3f`) est invalide.
+- Le fil oral `slides/notes-orales.md` intègre désormais les résultats 1–8, les temps optimisés
+  et les questions probables.
+- Livrables écrits : `report/rapport.md`, `slides/slides.md`, `slides/presentation.pptx` (régénéré),
+  README mis à jour.
 - La limite de trois pages concerne le PDF du sujet, pas une contrainte explicite sur la longueur du rapport.
 
 ### Problèmes déjà corrigés

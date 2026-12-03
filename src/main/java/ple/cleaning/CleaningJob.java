@@ -188,6 +188,7 @@ public final class CleaningJob extends Configured implements Tool {
         FileOutputFormat.setOutputPath(normalize, new Path(args[1]));
         JobUtil.configureReducers(normalize, conf, new Path(args[0]));
         JobUtil.configureIntermediateCompression(normalize, conf);
+        JobUtil.configureMapOutputCompression(normalize, conf);
         if (!normalize.waitForCompletion(true)) {
             return 1;
         }
@@ -204,6 +205,7 @@ public final class CleaningJob extends Configured implements Tool {
         FileOutputFormat.setOutputPath(deduplicate, new Path(args[2]));
         JobUtil.configureReducers(deduplicate, conf, new Path(args[1]));
         JobUtil.configureIntermediateCompression(deduplicate, conf);
+        JobUtil.configureMapOutputCompression(deduplicate, conf);
         if (!deduplicate.waitForCompletion(true)) {
             return 1;
         }
@@ -220,6 +222,7 @@ public final class CleaningJob extends Configured implements Tool {
         FileInputFormat.addInputPath(finalDedup, new Path(args[2]));
         FileOutputFormat.setOutputPath(finalDedup, new Path(args[3]));
         JobUtil.configureReducers(finalDedup, conf, new Path(args[2]));
+        JobUtil.configureMapOutputCompression(finalDedup, conf);
         return finalDedup.waitForCompletion(true) ? 0 : 1;
     }
 

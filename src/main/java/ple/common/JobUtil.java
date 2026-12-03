@@ -5,14 +5,17 @@ import org.apache.hadoop.fs.FileStatus;
 import org.apache.hadoop.fs.FileSystem;
 import org.apache.hadoop.fs.Path;
 import org.apache.hadoop.io.compress.GzipCodec;
+import org.apache.hadoop.io.compress.SnappyCodec;
 import org.apache.hadoop.mapreduce.Job;
 import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
 
 import java.io.IOException;
 
 public final class JobUtil {
-    private static final long DEFAULT_REDUCER_BYTES = 256L * 1024L * 1024L;
-    private static final int DEFAULT_MAX_REDUCERS = 200;
+    private static final long DEFAULT_REDUCER_BYTES = 128L * 1024L * 1024L;
+    private static final int DEFAULT_MAX_REDUCERS = 280;
+    private static final String MAP_OUTPUT_COMPRESS = "mapreduce.map.output.compress";
+    private static final String MAP_OUTPUT_CODEC = "mapreduce.map.output.compress.codec";
 
     private JobUtil() {
     }
@@ -63,5 +66,16 @@ public final class JobUtil {
         }
         FileOutputFormat.setCompressOutput(job, true);
         FileOutputFormat.setOutputCompressorClass(job, GzipCodec.class);
+    }
+
+    public static void configureMapOutputCompression(Job job, Configuration conf) {
+        if (!conf.getBoolean(Config.COMPRESS_MAP_OUTPUT, true)) {
+            return;
+        }
+        Configuration jobConf = job.getConfiguration();
+        jobConf.setBoolean(MAP_OUTPUT_COMPRESS, true);
+        if (jobConf.get(MAP_OUTPUT_CODEC) == null) {
+            jobConf.set(MAP_OUTPUT_CODEC, SnappyCodec.class.getName());
+        }
     }
 }

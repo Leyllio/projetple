@@ -2,10 +2,6 @@ package ple.stats;
 
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.conf.Configured;
-import org.apache.hadoop.fs.FSDataInputStream;
-import org.apache.hadoop.fs.FSDataOutputStream;
-import org.apache.hadoop.fs.FileStatus;
-import org.apache.hadoop.fs.FileSystem;
 import org.apache.hadoop.fs.Path;
 import org.apache.hadoop.io.LongWritable;
 import org.apache.hadoop.io.NullWritable;
@@ -17,13 +13,8 @@ import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
 import org.apache.hadoop.util.Tool;
 import org.apache.hadoop.util.ToolRunner;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -34,10 +25,8 @@ public final class StatsJob extends Configured implements Tool {
     private static final String PAIR_SEPARATOR = ";";
     private static final String PREDICTION_FORMAT = "%.3f";
     private static final String CACHE_LINK = "#nodes.tsv";
-    private static final String PART_PREFIX = "part-";
     private static final int MIN_EDGE_COLUMNS = 4;
     private static final int MIN_PAIR_COLUMNS = 2;
-    private static final int MIN_NODE_COLUMNS = 2;
     private static final long MIN_TOTAL_OCCURRENCES = 1L;
 
     public StatsJob() {
@@ -63,35 +52,9 @@ public final class StatsJob extends Configured implements Tool {
         protected void setup(Context context) throws IOException {
             Configuration conf = context.getConfiguration();
             totalOccurrences = conf.getLong(NALL_KEY, MIN_TOTAL_OCCURRENCES);
-            URI[] cacheFiles = context.getCacheFiles();
-            if (cacheFiles == null) {
-                return;
-            }
-            for (URI cached : cacheFiles) {
-                context.getCounter(Counters.CACHE_FILES).increment(1L);
-                loadCacheFile(conf, cached, context);
-            }
-        }
-
-        private void loadCacheFile(Configuration conf, URI cached, Context context) throws IOException {
-            URI clean;
-            try {
-                clean = new URI(cached.getScheme(), cached.getAuthority(), cached.getPath(), null, null);
-            } catch (Exception exception) {
-                throw new IOException(exception);
-            }
-            FileSystem fs = FileSystem.get(clean, conf);
-            try (FSDataInputStream stream = fs.open(new Path(clean));
-                 BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    String[] fields = line.split(FIELD_SEPARATOR, -1);
-                    if (fields.length >= MIN_NODE_COLUMNS) {
-                        nodeCounts.put(fields[0], Long.parseLong(fields[1]));
-                        context.getCounter(Counters.LOADED_NODES).increment(1L);
-                    }
-                }
-            }
+            NodeCache.LoadResult result = NodeCache.load(conf, context.getCacheFiles(), nodeCounts);
+            context.getCounter(Counters.CACHE_FILES).increment(result.files());
+            context.getCounter(Counters.LOADED_NODES).increment(result.loaded());
         }
 
         @Override
@@ -120,40 +83,6 @@ public final class StatsJob extends Configured implements Tool {
         }
     }
 
-    private long mergeNodes(Path nodesDir, Path cacheFile) throws IOException {
-        Configuration conf = getConf();
-        FileSystem fs = nodesDir.getFileSystem(conf);
-        long total = 0L;
-        FileStatus[] statuses = fs.listStatus(nodesDir, path -> path.getName().startsWith(PART_PREFIX));
-        try (FSDataOutputStream outputStream = fs.create(cacheFile, true);
-             BufferedWriter writer = new BufferedWriter(
-                     new OutputStreamWriter(outputStream, StandardCharsets.UTF_8))) {
-            for (FileStatus status : statuses) {
-                total += copyNodeFile(fs, status.getPath(), writer);
-            }
-        }
-        return total;
-    }
-
-    private long copyNodeFile(FileSystem fs, Path path, BufferedWriter writer) throws IOException {
-        long subtotal = 0L;
-        try (FSDataInputStream stream = fs.open(path);
-             BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                String[] fields = line.split(FIELD_SEPARATOR, -1);
-                if (fields.length < MIN_NODE_COLUMNS) {
-                    continue;
-                }
-                long count = Long.parseLong(fields[1]);
-                subtotal += count;
-                writer.write(fields[0] + FIELD_SEPARATOR + count);
-                writer.newLine();
-            }
-        }
-        return subtotal;
-    }
-
     @Override
     public int run(String[] args) throws Exception {
         if (args.length < 4) {
@@ -165,7 +94,7 @@ public final class StatsJob extends Configured implements Tool {
         Path edgesDir = new Path(args[1]);
         Path output = new Path(args[2]);
         Path cacheFile = new Path(args[3]);
-        long total = mergeNodes(nodesDir, cacheFile);
+        long total = NodeCache.mergeNodes(conf, nodesDir, cacheFile);
         conf.setLong(NALL_KEY, Math.max(total, MIN_TOTAL_OCCURRENCES));
         Job job = Job.getInstance(conf, "ple-stats");
         job.setJarByClass(StatsJob.class);

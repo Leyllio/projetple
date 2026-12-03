@@ -1,7 +1,7 @@
 # Fil oral — soutenance PLE
 
-Version de travail à synchroniser avec les résultats de l'étude des archétypes 1–8,
-lancée sur l'échantillon 100K mais encore à confirmer.
+Version de travail alignée sur les résultats finaux de l'étude des archétypes 1–8
+sur l'échantillon 100K (`stats-agg`, 957 s).
 
 ## 1. Question et hypothèse — diapositive 2
 
@@ -46,14 +46,23 @@ auto-matchs comptent parmi les écarts les plus importants. »
 
 ## 6. Passage à l'échelle et archétypes — diapositive 8
 
-« Les benchmarks size-1 vont de 151 secondes sur 100K à 458 secondes sur le master.
+« Les benchmarks size-1 vont de 148 secondes sur 100K à 326 secondes sur le master après
+combinaison en mémoire et compression du shuffle, contre 458 secondes avant optimisation.
 Avec huit cartes par deck, le mode taille 1 émet jusqu'à 64 occurrences d'arête par
 partie. L'étude des sous-decks de tailles 1 à 8 considère jusqu'à 255 archétypes par
 deck, soit jusqu'à 65 025 émissions d'arête par partie. Ce coût justifie de la mener
-sur 100K plutôt que sur le master. »
+sur 100K plutôt que sur le master.
 
-**À compléter après la fin du job :** durée de l'étude 1–8, compteurs MapReduce,
-nombre de nœuds/arêtes et résultats statistiques, puis comparaison avec le mode size-1.
+Le graphe 1–8 du 100K contient 5 811 543 nœuds et 4 154 904 411 arêtes. Le job agrégé
+`stats-agg` l'a traité en 957 secondes sans échec, avec seulement 50 592 records de sortie
+de map grâce au cache localisé et au formatage paresseux des outliers. Le résumé exact
+donne une pente de 256,284, une ordonnée de 0,898, un R² de 0,959 et un χ²/ddl de
+1 161 048,6 pour 4,154 904 411 paires. En mode size-1 sur le même jeu, la pente est 7,647
+et le R² 0,9716 : la pente 1–8 est bien plus grande car les espérances des sous-decks sont
+minuscules (moyenne 0,002489), donc la régression est dominée par les paires rares. Les
+premiers outliers absolus sont des paires de cartes seules comme `5a;62` et `62;65`,
+attendues vers 25 mais observées plus de 6 600 fois. Le χ²/ddl reste descriptif, sans
+p-value. »
 
 ## 7. Conclusion et limites — diapositives 8 et 9
 

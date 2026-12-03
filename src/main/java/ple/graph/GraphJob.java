@@ -14,7 +14,9 @@ import org.apache.hadoop.util.Tool;
 import org.apache.hadoop.util.ToolRunner;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import ple.common.Archetypes;
 import ple.common.Config;
@@ -39,18 +41,51 @@ public final class GraphJob extends Configured implements Tool {
     }
 
     private abstract static class ArchetypeMapper extends Mapper<LongWritable, Text, Text, CountsWritable> {
+        private final Map<String, long[]> buffer = new HashMap<>();
         protected int[] sizes;
         protected boolean hex;
+        private int maxBufferEntries;
 
         @Override
         protected void setup(Context context) {
             Configuration conf = context.getConfiguration();
             sizes = Config.archetypeSizes(conf);
             hex = Config.archetypeHex(conf);
+            maxBufferEntries = Config.graphCombineEntries(conf);
         }
 
         protected List<String> archetypes(String deck) {
             return Archetypes.generate(deck, sizes, hex);
+        }
+
+        protected void bufferAdd(String key, long count, long winU, long winV, Context context)
+                throws IOException, InterruptedException {
+            long[] totals = buffer.get(key);
+            if (totals == null) {
+                totals = new long[3];
+                buffer.put(key, totals);
+            }
+            totals[0] += count;
+            totals[1] += winU;
+            totals[2] += winV;
+            if (buffer.size() >= maxBufferEntries) {
+                flush(context);
+            }
+        }
+
+        private void flush(Context context) throws IOException, InterruptedException {
+            for (Map.Entry<String, long[]> entry : buffer.entrySet()) {
+                long[] totals = entry.getValue();
+                context.write(new Text(entry.getKey()),
+                        new CountsWritable(totals[0], totals[1], totals[2]));
+            }
+            buffer.clear();
+        }
+
+        @Override
+        protected void cleanup(Context context) throws IOException, InterruptedException {
+            flush(context);
+            super.cleanup(context);
         }
     }
 
@@ -69,7 +104,7 @@ public final class GraphJob extends Configured implements Tool {
         private void emitNodes(String deck, boolean win, Context context)
                 throws IOException, InterruptedException {
             for (String archetype : archetypes(deck)) {
-                context.write(new Text(archetype), new CountsWritable(1L, win ? 1L : 0L, 0L));
+                bufferAdd(archetype, 1L, win ? 1L : 0L, 0L, context);
                 context.getCounter(Counters.NODE_EMISSIONS).increment(1L);
             }
         }
@@ -111,7 +146,7 @@ public final class GraphJob extends Configured implements Tool {
                     winV = 1L;
                 }
             }
-            context.write(new Text(u + PAIR_SEPARATOR + v), new CountsWritable(1L, winU, winV));
+            bufferAdd(u + PAIR_SEPARATOR + v, 1L, winU, winV, context);
             context.getCounter(Counters.EDGE_EMISSIONS).increment(1L);
         }
     }
@@ -154,6 +189,7 @@ public final class GraphJob extends Configured implements Tool {
         FileInputFormat.addInputPath(job, input);
         FileOutputFormat.setOutputPath(job, output);
         JobUtil.configureReducers(job, conf, input);
+        JobUtil.configureMapOutputCompression(job, conf);
         return job;
     }
 

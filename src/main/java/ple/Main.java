@@ -9,12 +9,14 @@ import java.util.Arrays;
 
 import ple.cleaning.CleaningJob;
 import ple.graph.GraphJob;
+import ple.stats.AggregateStatsJob;
 import ple.stats.StatsJob;
 
 public final class Main extends Configured implements Tool {
     private static final String CMD_CLEAN = "clean";
     private static final String CMD_GRAPH = "graph";
     private static final String CMD_STATS = "stats";
+    private static final String CMD_STATS_AGG = "stats-agg";
     private static final String CMD_ALL = "all";
 
     private static final String DIR_TMP_CLEAN = "tmp-clean";
@@ -44,6 +46,8 @@ public final class Main extends Configured implements Tool {
                 return ToolRunner.run(new GraphJob(getConf()), rest);
             case CMD_STATS:
                 return ToolRunner.run(new StatsJob(getConf()), rest);
+            case CMD_STATS_AGG:
+                return ToolRunner.run(new AggregateStatsJob(getConf()), rest);
             case CMD_ALL:
                 return runAll(rest);
             default:
@@ -78,10 +82,11 @@ public final class Main extends Configured implements Tool {
     }
 
     private void usage() {
-        System.err.println("Usage: ple.Main <clean|graph|stats|all> ...");
+        System.err.println("Usage: ple.Main <clean|graph|stats|stats-agg|all> ...");
         System.err.println("  clean <rawInput> <temporaryLines> <temporaryGames> <output>");
         System.err.println("  graph <cleanInput> <nodesOutput> <edgesOutput>");
         System.err.println("  stats <nodesDir> <edgesDir> <output> <cacheFile>");
+        System.err.println("  stats-agg <nodesDir> <edgesDir> <output> <cacheFile>");
         System.err.println("  all <rawInput> <baseOutput>");
     }
 

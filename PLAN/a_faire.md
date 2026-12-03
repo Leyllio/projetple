@@ -18,7 +18,7 @@ benchmarks multi-tailles et analyse statistique).
 - [x] **Rendu 2.d — analyse exploratoire** : statistiques 100K et 1M produites, nuage Matplotlib et χ²/ddl.
 - [x] **Rendu 2.d — analyse master** : résultats complets calculés et ajoutés au rapport/slides; le χ²/ddl
   est qualifié d'indicatif, sans p-value ni validation complète des hypothèses.
-- [ ] **Archétypes — en cours** : étudier les sous-decks (tailles 1 à 7) et les decks complets
+- [x] **Archétypes — terminé** : étudier les sous-decks (tailles 1 à 7) et les decks complets
   (taille 8) avec `ple.archetype.sizes=1-8` sur le jeu 100K. Le premier job d'arêtes a échoué dans
   le buffer de shuffle Hadoop; le réglage de cluster `mapreduce.task.io.sort.mb=2047` était très élevé
   pour un heap mapper de 3 276 MiB. Le nouvel essai, avec un buffer de 256 MiB, des splits de 1 MiB
@@ -34,10 +34,13 @@ benchmarks multi-tailles et analyse statistique).
   analyse en flux est terminée et son résumé/échantillon sont récupérés dans `data/generated/`.
   Attention : `StatsJob` sérialise `expected` à trois décimales (`%.3f`); la première analyse
   utilise donc des valeurs arrondies, parfois `0.000`, et ses métriques ne sont pas finales.
-- [x] **Rendu 3 — slides** : source mise à jour avec résultats master et présentation PowerPoint
-  générée dans `slides/presentation.pptx`.
-- [ ] **Rendu 3 — oral** : compléter [notes-orales.md](../slides/notes-orales.md) avec les résultats
-  finaux de l'étude des archétypes et préparer le fil de la soutenance.
+  Le job agrégé `stats-agg` a ensuite produit le résultat exact en **957 s** (0 échec) :
+  pente `256,284364`, ordonnée `0,898479`, R² `0,959188`, χ²/ddl `1 161 048,60`, espérance
+  moyenne `0,002489`; fichier `data/generated/archetype_stats_agg_100K.tsv`.
+- [x] **Rendu 3 — slides** : source mise à jour avec résultats master/1–8 et présentation
+  PowerPoint régénérée dans `slides/presentation.pptx`.
+- [x] **Rendu 3 — oral** : [notes-orales.md](../slides/notes-orales.md) complété avec les résultats
+  exacts de l'étude 1–8, les temps optimisés et le fil de la soutenance.
 
 ### Pipeline et données
 
@@ -77,25 +80,42 @@ benchmarks multi-tailles et analyse statistique).
 - [x] Calculer le χ² exploratoire sur 100K et 1M; ce ratio seul ne constitue pas un test de significativité
   complet (pas de p-value ni validation des conditions d'application).
 - [x] Lancer l'étude autorisée `ple.archetype.sizes=1-8` sur le jeu 100K après le benchmark size-1;
-  premier essai échoué, nouvel essai en cours sous
+  premier essai échoué, puis réussi sous
   `/user/mpetry/projetPLE/out_archetypes_100K_json_20261202_retry/`. Les commandes
   `hadoop jar ... ple.Main` affichaient l'usage; l'entrée directe
   `java -cp ... ple.Main -D...` a été vérifiée et utilisée.
-- [ ] Recalculer en streaming séquentiel (choix utilisateur) les métriques des 4,15 milliards de
-  lignes avec `--total-occurrences 50068740`, qui reconstruit les espérances exactes depuis
-  `count_u` et `count_v`. La seconde passe exacte a été arrêtée à la demande de l'utilisateur
-  après 2 h 20, à environ 65 % (estimation); aucun résumé complet n'a été produit.
-  L'échantillon corrigé et son nuage de points sont prêts
+- [x] **Métriques exactes 1–8 via `stats-agg`** : le streaming séquentiel de 4,15 milliards de
+  lignes (arrêté à ~65 % après 2 h 20) a été remplacé par le job MapReduce agrégé, qui calcule en
+  double précision sans écrire une ligne par arête. Résultat : **957 s**, 0 échec, 131,2 Go lus
+  (cache localisé), 50 592 records de sortie de map, 1 `SUMMARY` + 50 outliers. Fichier
+  `data/generated/archetype_stats_agg_100K.tsv`; résultats intégrés au rapport, aux slides et aux
+  notes orales. L'échantillon corrigé reste disponible
   (`data/generated/archetype_stats_sample_100K_exact.csv`,
-  `data/generated/resultat_archetypes_100K_sample.png`), mais les métriques complètes restent à
-  recalculer avant intégration au rapport, aux slides et au fil oral. Ne pas utiliser le premier
-  résumé comme résultat final : il se base sur les espérances arrondies à trois décimales.
+  `data/generated/resultat_archetypes_100K_sample.png`). L'ancien résumé arrondi à trois décimales
+  est invalide et n'est plus utilisé.
 - [ ] Optionnel : récupérer une table de correspondance des identifiants de cartes pour remplacer les codes hex.
 - [x] Commit et push demandés : `39cc8c7` (`origin/master`). Les changements après ce commit devront être
   commités et poussés séparément si demandé.
 
 ## Déjà fait
 
+- [x] **Optimisations A+B+E (combinage en mémoire, compression shuffle, parallélisme)** :
+  `GraphJob` agrège localement dans un `HashMap` borné à 200 000 clés ; compression Snappy de la
+  sortie des mappers (`ple.compress.map.output=true`) ; cible 128 MiB/reducer et plafond 280.
+  Validation 100K : 7 375 lignes de stats **byte-identiques** à la référence, temps 148 s.
+  Master : temps 458 s → **326 s (−29 %)** ; records shufflés arêtes 2 404 298 624 → **767 487**,
+  nœuds 601 074 656 → **12 584**.
+- [x] **Optimisation D (`stats-agg`)** : `AggregateStatsJob` + `NodeCache` produisent un résumé
+  global et un top-K d'outliers. 100K en 28 s, master en **29 s** ; pente master exacte
+  `7.689724339`, ordonnée `8279.254134`, `R² = 0.972713276`, χ²/ddl `1 992 567.86`.
+- [x] **Correctif `stats-agg` pour 1–8** : la première version construisait une chaîne de 8 champs
+  et un objet `Outlier` pour **chaque** arête (4,15 Md) et relisait le cache de 101 Mo depuis HDFS
+  dans chaque map. Résultat : livelock (2 402 maps tués par timeout à 300 s, ~4 % traité).
+  Correctifs : formatage paresseux (seulement si le score entre dans le top-K), lecture du cache
+  **localisé** (0 relecture HDFS, vérifié : 4,10 Go lus pour un fichier de 4,10 Go), timeout porté
+  à 600 s. Test sur 1/32 du graphe : 31 maps, 0 échec, 8 min, résumé partiel cohérent.
+  Relance complète réussie : **957 s**, 0 échec, 992 maps, résumé exact
+  (pente 256,284364, R² 0,959188, χ²/ddl 1 161 048,60).
 - [x] Cadrage du sujet et lecture du PDF via `pdftotext`.
 - [x] Choix des stack et livrables avec l'utilisateur.
 - [x] Décision arête non orientée et gestion de `winU` / `winV`.

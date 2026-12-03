@@ -52,6 +52,8 @@ aucune p-value n'est calculée et les hypothèses du test ne sont pas validées.
 
 ## 6. Performance et travail restant
 
+Temps de référence avant optimisation :
+
 | Jeu | Temps mur | Parties propres | Émissions arêtes |
 |---|---:|---:|---:|
 | 100K | 151 s | 98 174 | 6,28 M |
@@ -59,10 +61,16 @@ aucune p-value n'est calculée et les hypothèses du test ne sont pas validées.
 | 10M | 357 s | 9 897 667 | 633,45 M |
 | Master | 458 s | 37 567 098 | 2 404,29 M |
 
+Après combinaison en mémoire, compression Snappy du shuffle et cible de 128 Mo par reducer,
+le master passe de 458 s à **326 s** (−29 %) et le 100K de 151 s à **148 s**, à sortie identique.
+
 Avec `a` archétypes par deck, le mapper émet `2a` observations de nœuds et jusqu'à `a²` observations d'arêtes
 par partie. Pour huit cartes, les tailles 1 à 8 donnent jusqu'à 255 archétypes et 65 025 émissions d'arête
-par partie; l'étude exhaustive a été lancée sur 100K, mais ses résultats restent à confirmer.
+par partie. Sur 100K, le graphe 1–8 compte 5 811 543 nœuds et 4 154 904 411 arêtes; le job agrégé
+`stats-agg` le traite en **957 s** sans échec et donne une pente de **256,284**, un **R² de 0,959**
+et un χ²/ddl de **1 161 048,6** (contre une pente de 7,647 en mode size-1).
 
-Les compteurs d'E/S et Map/Reduce par job sont consignés dans `data/generated/benchmark_size1_jobs.csv`.
+Les compteurs d'E/S et Map/Reduce par job sont consignés dans `data/generated/benchmark_size1_jobs.csv`;
+le résumé exact des archétypes est dans `data/generated/archetype_stats_agg_100K.tsv`.
 Les diapositives PowerPoint sont générées par
 `python/create_slides.py` dans `slides/presentation.pptx`; elles devront être régénérées avec les résultats finaux.

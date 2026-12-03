@@ -8,6 +8,7 @@ statistiques observé/prévu et analyse locale.
 - `src/main/java/ple/cleaning/CleaningJob.java` — partie I, trois jobs (lignes exactes, parties miroirs, dédup finale)
 - `src/main/java/ple/graph/GraphJob.java` — partie II, nœuds et arêtes non orientées
 - `src/main/java/ple/stats/StatsJob.java` — partie III, fichier observé/prévu
+- `src/main/java/ple/stats/AggregateStatsJob.java` — partie III en mode agrégé (résumé + top outliers) pour les graphes volumineux
 - `src/main/java/ple/common/JsonGameParser.java` — extraction tolerant du schéma JSON
 - `python/analyse.py` — partie IV, nuage de points et régression
 - `data/sample.jsonl` — petit jeu synthétique générique pour les tests unitaires
@@ -81,7 +82,24 @@ Le job `clean` attend quatre arguments : `clean <rawInput> <temporaryLines> <tem
 Sa sortie finale contient désormais un objet JSON normalisé par ligne; les fichiers intermédiaires
 de déduplication restent au format TSV interne et sont consommés par les jobs suivants.
 
-Le master dataset est `data/raw_data.json` dans `/home/auber/data_12_11_2025.tgz`
+Pour un graphe d'arêtes trop volumineux pour écrire une ligne par arête (par exemple
+`ple.archetype.sizes=1-8`), utiliser `stats-agg` au lieu de `stats` :
+
+```bash
+ple.Main stats-agg <nodesDir> <edgesDir> <output> <cacheFile>
+```
+
+Il calcule les mêmes espérances en double précision mais n'écrit qu'une ligne `SUMMARY`
+(points, pente, ordonnée, R², χ², χ²/ddl, espérance moyenne, espérances nulles) et les
+`outliers` du top-K. Le format de sortie est documenté par les préfixes `SUMMARY` et
+`OUTLIER`. Le paramètre `ple.stats.topk` règle la taille du top-K (défaut 50).
+
+Le job lit le cache de nœuds depuis la copie localisée par YARN (et non depuis HDFS pour chaque
+mapper) et ne formate une ligne d'outlier que si son score entre dans le top-K. Sur le graphe 1–8
+du 100K (4 154 904 411 arêtes), il s'exécute en 957 s avec 0 échec et ne lit que 131,2 Go
+(les arêtes).
+
+Le master dataset est `raw_data.json` dans HDFS sous `/user/auber/data_ple/clash_royale/`
 (21,5 Go, ~35 M parties). Chaque ligne contient `date`, `round`, `winner` (index 0/1
 du joueur gagnant) et `players[2]` avec `utag`, `ctag` et `deck` (16 hexadécimales,
 soit 8 cartes). `best_deck.json` est un fichier agrégé de 11 Mo, pas le master dataset.
@@ -99,19 +117,32 @@ de champs peuvent être adaptés dans `JsonGameParser`.
 | `ple.archetype.hex` | `false` | encode les cartes numériques en 4 hexadécimales (`0001`) |
 | `ple.deck.size` | `8` | nombre de cartes attendu par deck |
 | `ple.reducers` | auto | nombre fixe de reducers (override du calcul auto) |
-| `ple.reducer.bytes` | `268435456` | octets d'entrée visés par reducer (256 Mo) |
-| `ple.reducers.max` | `200` | plafond du nombre de reducers auto |
+| `ple.reducer.bytes` | `134217728` | octets d'entrée visés par reducer (128 Mo) |
+| `ple.reducers.max` | `280` | plafond du nombre de reducers auto |
 | `ple.compress.intermediate` | `false` | compresse (gzip) les sorties intermédiaires de nettoyage |
+| `ple.compress.map.output` | `true` | compresse (Snappy) la sortie des mappers avant le shuffle |
+| `ple.graph.combine.entries` | `200000` | taille du buffer de combinaison en mémoire par mapper |
+| `ple.stats.topk` | `50` | nombre d'outliers conservés par `stats-agg` |
 
 Le nombre de reducers est calculé automatiquement à partir de la taille d'entrée :
 `reducers = min(ple.reducers.max, ceil(octets / ple.reducer.bytes))`. Sur le master
-dataset (~20 Gio), cela produit ~84 reducers au lieu d'un seul, exploitant les 70 nœuds
-du cluster LSD. Les jobs `nodes` et `edges` du graphe sont soumis en parallèle.
+dataset (~20 Gio), cela produit ~160 reducers au lieu d'un seul, exploitant les 70 nœuds
+du cluster LSD. Les jobs `nodes` et `edges` du graphe sont soumis en parallèle et utilisent
+un combinage en mémoire (un `HashMap` par mapper) : sur le master, les 2,4 milliards
+d'émissions d'arêtes se réduisent à quelques milliers de records avant le shuffle.
 
-Exemple avec tous les archétypes (très coûteux sur le master dataset) :
+Exemple avec tous les archétypes (très coûteux sur le master dataset). Pour 1–8, lancer
+`clean` puis `graph`, et enfin `stats-agg` — et non `all`, qui déclencherait le job `stats`
+par arête et écrirait des milliards de lignes :
 
 ```bash
 java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
   -cp "$(hadoop classpath):ple-projet.jar" ple.Main \
-  -Dple.archetype.sizes=1-8 all ple-input.jsonl ple-output
+  -Dple.archetype.sizes=1-8 clean ple-input.jsonl tmp-lines tmp-games clean-output
+java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
+  -cp "$(hadoop classpath):ple-projet.jar" ple.Main \
+  -Dple.archetype.sizes=1-8 graph clean-output nodes edges
+java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
+  -cp "$(hadoop classpath):ple-projet.jar" ple.Main \
+  stats-agg nodes edges stats-agg-output cache-nodes.tsv
 ```

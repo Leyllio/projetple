@@ -99,7 +99,10 @@ Tous les jeux ont été recalculés après passage à la sortie nettoyée JSON, 
 | 500K | 7 381 | 7,689302 | 110,840210 | 0,972993 | 26 024,5581 |
 | 1M | 7 381 | 7,693081 | 217,950448 | 0,973548 | 52 055,1038 |
 | 10M | 7 381 | 7,724535 | 1 877,675121 | 0,973878 | 524 357,0102 |
-| Master | 7 381 | 7,689723 | 8 279,296479 | 0,972713 | 1 992 564,1057 |
+| Master | 7 381 | 7,689724 | 8 279,254134 | 0,972713 | 1 992 567,8592 |
+
+La ligne master est calculée par `stats-agg` en double précision; les autres proviennent des CSV
+par arête, dont les espérances sont arrondies à trois décimales, d'où de légers écarts d'arrondi.
 
 Le 100K et le 200K produisent exactement les mêmes sorties statistiques; le run 200K compte
 100 262 doublons exacts. Cela indique un fort recouvrement entre ces deux fichiers d'échantillon.
@@ -140,8 +143,10 @@ la régression linéaire ; la diagonale grise représente l’égalité observé
 ### Master dataset
 
 Le fichier source comportait 37 804 227 lignes. Après nettoyage, 37 567 098 parties restent;
-le graphe de cartes a 7 381 lignes statistiques. La régression donne une pente de `7.689723`,
-une ordonnée à l'origine de `8279.296479` et `R² = 0.972713`.
+le graphe de cartes a 7 381 lignes statistiques. La régression donne une pente de `7.689724`,
+une ordonnée à l'origine de `8279.254134` et `R² = 0.972713`. Ces valeurs sont désormais
+calculées en double précision par `stats-agg` (espérance non arrondie) ; elles coïncident à
+mieux que `1e-5` avec l'analyse du fichier par arête.
 
 ![Nuage de points observé/prévu sur le master dataset](../data/generated/resultat_full.png)
 
@@ -151,6 +156,35 @@ ne décrit pas bien ces échantillons. Le ratio χ²/ddl est uniquement descript
 calcul de p-value ni contrôle complet des hypothèses n'est réalisé. La conclusion est donc
 exploratoire; un test adapté aux comptes, tenant compte des hypothèses et des dépendances,
 reste nécessaire pour conclure formellement.
+
+### Sous-decks de tailles 1 à 8 sur 100K
+
+Le graphe 1–8 du jeu 100K contient 5 811 543 nœuds et 4 154 904 411 arêtes (122,1 Go logiques).
+Le job agrégé `stats-agg` l'a analysé en **957 s** sans échec, en ne lisant que les arêtes
+(131,2 Go) grâce au cache de nœuds localisé. Le résumé exact, en double précision et sans
+arrondi des espérances, est dans
+[archetype_stats_agg_100K.tsv](../data/generated/archetype_stats_agg_100K.tsv) :
+
+| Grandeur | Valeur |
+|---|---:|
+| Occurrences totales `N_all` (98 174 × 2 × 255) | 50 068 740 |
+| Paires observées | 4 154 904 411 |
+| Pente | 256,284364 |
+| Ordonnée | 0,898479 |
+| R² | 0,959188 |
+| χ² | 4,8240 × 10¹⁵ |
+| ddl | 4 154 904 409 |
+| χ²/ddl | 1 161 048,60 |
+| Espérance moyenne | 0,002489 |
+| Espérances nulles | 0 |
+
+Les plus grands écarts absolus concernent des paires de cartes seules (`5a;62`, `62;65`,
+`37;5b`, `28;69`, `0a;3b`), attendues autour de 25 mais observées plus de 6 600 fois. La
+pente est bien plus grande qu'en mode taille 1 (`7,647`) car les espérances des sous-decks
+sont minuscules (moyenne `0,002489`) et la régression est dominée par les paires rares.
+Le χ²/ddl reste descriptif et n'est pas un test de significativité. L'ancien résumé, calculé
+sur des espérances arrondies à trois décimales et parfois nulles, est invalide et remplacé
+par ces valeurs.
 
 ## 6 ter. Benchmarks multi-tailles
 
@@ -172,6 +206,25 @@ sont détaillés dans [benchmark_size1_jobs.csv](../data/generated/benchmark_siz
 le résumé complet est dans [benchmark_size1_summary.csv](../data/generated/benchmark_size1_summary.csv).
 Les jobs nœuds et arêtes sont soumis en parallèle; leurs durées peuvent se recouvrir, le temps mur
 n'est donc pas la somme de toutes les durées par job.
+
+### Effet des optimisations
+
+Trois optimisations indépendantes ont été ajoutées puis validées : combinaison en mémoire dans
+les mappers du graphe (un `HashMap` par mapper, vidé au-delà de 200 000 clés), compression Snappy
+de la sortie des mappers avant le shuffle, et cible de 128 MiB par reducer avec un plafond de 280.
+Sur le master, le nombre de records effectivement shufflés passe de 2 404 298 624 à 767 487 pour
+les arêtes (facteur ≈ 3 130) et de 601 074 656 à 12 584 pour les nœuds (facteur ≈ 47 800). Le
+temps mur du pipeline complet descend de 458 s à 326 s, soit environ −29 %, sans modifier la
+sortie : sur 100K, les 7 375 lignes de statistiques sont byte-identiques à la référence. Sur le
+master, la dédup a retenu 37 567 166 parties au lieu de 37 567 098 (68 de plus, soit moins de
+`2e-6`) ; les pentes, ordonnées et `R²` coïncident à mieux que `1e-5` (voir §8).
+
+Le job `stats-agg` calcule les mêmes métriques sans écrire une ligne par arête : il ne produit
+qu'une ligne `SUMMARY` et un top-K d'outliers (`ple.stats.topk`, 50 par défaut). Sur le master il
+s'exécute en 29 s et retrouve pente, ordonnée et `R²` ci-dessus. Sur le graphe 1–8 du 100K
+(4 154 904 411 arêtes, soit ~30 Go gzip en sortie par arête), il termine en **957 s** et produit
+le résumé exact du §6 bis. Le cache de nœuds est lu depuis la copie localisée par YARN et les
+outliers ne sont formatés que s'ils entrent dans le top-K.
 
 ## 7. Commandes
 
@@ -213,6 +266,10 @@ java -Djava.library.path=/usr/bigtop/3.3.0/usr/lib/hadoop/lib/native \
 - Pour conclure sur l'uniformité, il faudra compléter l'analyse exploratoire par un test
   statistique adapté aux comptes, avec p-value et vérification des hypothèses et dépendances,
   sur le dataset complet.
+- La déduplication dépend légèrement de l'ordre des valeurs à l'intérieur des reducers : deux
+  exécutions du master diffèrent de 68 parties sur 37,8 millions (moins de `2e-6`) et les métriques
+  agrégées coïncident à mieux que `1e-5`. Une reproductibilité stricte exigerait de trier les
+  valeurs ou de rendre les reducers indépendants de l'ordre.
 
 ## 9. Analyse théorique des performances
 
@@ -257,8 +314,14 @@ shuffle de reducers. La mémoire du mapper croît avec `V`.
 
 Le nombre de reducers des jobs concernés est estimé par
 `max(1, min(ple.reducers.max, ceil(input_bytes / ple.reducer.bytes)))`; par défaut la cible
-est 256 MiB par reducer et le plafond 200. Un nombre plus élevé augmente le parallélisme,
+est 128 MiB par reducer et le plafond 280. Un nombre plus élevé augmente le parallélisme,
 mais aussi les tâches, la gestion de fichiers et la concurrence sur les ressources.
-La compression gzip des sorties intermédiaires de nettoyage peut diminuer les octets écrits
-et transférés, au prix d'un coût CPU supplémentaire; elle est désactivée par défaut. Le
-benchmark devra comparer les compteurs d'E/S et le temps réel avant de conclure à son intérêt.
+
+La combinaison en mémoire réduit la sortie de map avant le shuffle : chaque mapper agrège
+localement les occurrences puis n'émet que les clés distinctes de son buffer. Le coût mémoire
+est borné par `ple.graph.combine.entries` (200 000 clés) et les flushs intermédiaires ; en
+contrepartie le shuffle décroît d'un facteur égal au nombre d'occurrences par clé et par mapper.
+La compression Snappy de la sortie de map (`ple.compress.map.output`, active par défaut) réduit
+encore les octets transférés au prix d'un coût CPU modéré. La compression gzip des sorties
+intermédiaires de nettoyage reste optionnelle : elle diminue les octets écrits sur HDFS mais
+ajoute du CPU, et n'a donc pas été activée par défaut.
