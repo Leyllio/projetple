@@ -45,4 +45,13 @@ public class ArchetypesTest {
         assertEquals("A", record.canonicalOrder().playerA());
         assertEquals(record.canonicalOrder().toLine(), mirrored.canonicalOrder().toLine());
     }
+
+    @Test
+    public void countsArchetypesPerDeck() {
+        assertEquals(8L, Archetypes.countPerDeck(8, new int[]{1}));
+        assertEquals(28L, Archetypes.countPerDeck(8, new int[]{2}));
+        assertEquals(1L, Archetypes.countPerDeck(8, new int[]{8}));
+        assertEquals(255L, Archetypes.countPerDeck(8, new int[]{1, 2, 3, 4, 5, 6, 7, 8}));
+        assertEquals(8L, Archetypes.countPerDeck(8, new int[]{1, 1}));
+    }
 }

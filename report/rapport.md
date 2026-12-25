@@ -61,7 +61,9 @@ Sur l'échantillon : 24 nœuds et 123 arêtes.
 
 1. calcule `N_all` en sommant les counts des nœuds et écrit un cache `nodes.tsv` dans HDFS ;
 2. charge ce cache dans chaque mapper via DistributedCache ;
-3. pour chaque arête `u;v`, calcule `prevision = countU * countV / N_all` ;
+3. pour chaque arête `u;v`, calcule la prévision corrigée sous indépendance pour des arêtes non orientées. Avec $m = \sum_{k \in \text{sizes}} \binom{8}{k}$ archétypes émis par deck, le nombre total de decks joués vaut $2G = N_{\text{all}} / m$ :
+   - si $u \neq v$ : $\text{prevision}(u,v) = \dfrac{N(u) \times N(v)}{2G} = \dfrac{m \times N(u) \times N(v)}{N_{\text{all}}}$ ;
+   - si $u = v$ (auto-match) : $\text{prevision}(u,u) = \dfrac{N(u)^2}{4G} = \dfrac{m \times N(u)^2}{2 N_{\text{all}}}$ ;
 4. écrit `u;v;count;winU;winV;countU;countV;prevision`.
 
 Le cache est chargé depuis tous les fichiers du DistributedCache (et non plus seulement par correspondance de nom), ce qui corrige le problème initial de 0 ligne produite malgré 123 arêtes en entrée.
@@ -113,10 +115,31 @@ la régression linéaire ; la diagonale grise représente l’égalité observé
 
 ![Nuage de points des rencontres observées et attendues, avec régression linéaire](../data/generated/resultat_1M.png)
 
-Ces résultats rejettent fortement l’hypothèse d’uniformité. Les plus grands écarts absolus sont
-observés sur les auto-matchs `69;69`, `5b;5b`, `65;65`, `0a;0a` et `5a;5a`. La conclusion
-reste limitée à l’échantillon 1M : elle doit être confirmée sur les benchmarks plus grands et
-sur le master dataset.
+Ces résultats initiaux rejetaient fortement l’hypothèse d’uniformité, avec les plus grands écarts absolus observés sur les auto-matchs `69;69`, `5b;5b`, `65;65`, `0a;0a` et `5a;5a`. Toutefois, une erreur de normalisation dans `StatsJob` faussait cette première lecture (voir ci-dessous) : la conclusion corrigée sur 1M reste à confirmer sur les benchmarks plus grands et sur le master dataset après redéploiement du jar recompilé.
+
+### Erreur de normalisation identifiée et correction
+
+**Cause de l’erreur initiale.** Dans la première version de `StatsJob`, la prévision était calculée par la formule brute `countU * countV / N_all`. Or, pour des archétypes de taille $k$ avec $m = \sum_{k \in \text{sizes}} \binom{8}{k}$ archétypes générés par deck (soit $m = 8$ pour $k = 1$), on a $N_{\text{all}} = 2G \cdot m$ occurrences pour $G$ parties ($2G$ decks joués), et `GraphJob` agrège les arêtes de façon **non orientée** :
+
+- pour $u \neq v$, les deux orientations `u vs v` et `v vs u` sont fusionnées sous une même clé, donc $\mathbb{E}[N_{\text{obs}}(u,v)] = 2G \cdot \frac{N(u)}{2G} \cdot \frac{N(v)}{2G} = \frac{m \cdot N(u) N(v)}{N_{\text{all}}}$ ;
+- pour un auto-match $u = v$, il n’y a pas de facteur 2 de symétrie, donc $\mathbb{E}[N_{\text{obs}}(u,u)] = G \cdot \left(\frac{N(u)}{2G}\right)^2 = \frac{m \cdot N(u)^2}{2 N_{\text{all}}}$.
+
+Utiliser `N(u) * N(v) / N_all` sans tenir compte de $m$ ni de la non-orientation introduisait donc un biais multiplicatif purement mathématique de **$\times m$** ($\times 8$ pour $k=1$) sur les paires $u \neq v$ et de **$\times m/2$** ($\times 4$ pour $k=1$) sur les auto-matchs $u = u$. Cela expliquait artificiellement la pente de `7.69`, le $\chi^2/\text{ddl} = 52\,055$, et le fait que les 5 plus gros outliers étaient tous des auto-matchs (`69;69`, `5b;5b`, `65;65`, `0a;0a`, `5a;5a`).
+
+**Correction apportée.** `Archetypes.countPerDeck(deckSize, sizes)` calcule désormais $m$, et `StatsJob.expectedCount(...)` divise par le nombre réel de decks joués $2G = N_{\text{all}} / m$ (et par $4G$ pour $u = v$), ce qui rétablit une pente théorique de `1` sous indépendance pour toute taille $k \in \{1,\dots,8\}$.
+
+**Impact avant / après correction sur les données 1M** (recalcul exact à partir de `countU`, `countV` et $N_{\text{all}} = 15\,753\,984$ dans [stats_1M.csv](../data/generated/stats_1M.csv), qui reste archivé tel quel avant le prochain run LSD) :
+
+| Indicateur | Avant correction (run initial) | Après correction |
+|---|---:|---:|
+| Pente | `7.693081` | **`1.003027`** |
+| Ordonnée à l’origine | `217.950448` | **`-25.845835`** |
+| $R^2$ | `0.973548` | **`0.994187`** |
+| Prévision moyenne | `1081.444` | **`8537.588`** |
+| $\chi^2$ | `384 114 611.02` | **`260 662.07`** |
+| $\chi^2 / \text{ddl}$ (`ddl = 7379`) | `52 055.10` | **`35.32`** |
+
+**Interprétation corrigée.** Une fois la normalisation corrigée, les rencontres observées suivent très fidèlement la diagonale d’indépendance (pente `1.003`, $R^2 = 0.994$). Les vrais plus grands écarts absolus à la droite de régression deviennent `32;69` (+15,3 %), `0a;69` (+11,2 %), `40;69` (-16,7 %), `0a;32` (+12,8 %) et `69;69` (+13,5 %). Le rapport $\chi^2/\text{ddl} = 35.32$ indique des écarts résiduels statistiquement significatifs mais modérés (~10–17 %), compatibles avec des facteurs confondants (arènes/trophées, niveau d’expérience, paliers de déblocage des cartes et méta), à confirmer sur le master dataset (35 M de parties) après redéploiement du jar corrigé.
 
 ## 7. Commandes
 

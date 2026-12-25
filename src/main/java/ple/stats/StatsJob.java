@@ -28,8 +28,12 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import ple.common.Archetypes;
+import ple.common.Config;
+
 public final class StatsJob extends Configured implements Tool {
     private static final String NALL_KEY = "ple.stats.nall";
+    private static final String ARCHETYPES_PER_DECK_KEY = "ple.stats.archetypes.per.deck";
     private static final String FIELD_SEPARATOR = "\t";
     private static final String PAIR_SEPARATOR = ";";
     private static final String PREDICTION_FORMAT = "%.3f";
@@ -55,14 +59,27 @@ public final class StatsJob extends Configured implements Tool {
         LOADED_NODES
     }
 
+    public static double expectedCount(long countU, long countV, long totalOccurrences,
+                                       long archetypesPerDeck, boolean sameArchetype) {
+        double decksPlayed = (double) totalOccurrences / (double) Math.max(1L, archetypesPerDeck);
+        if (decksPlayed <= 0.0) {
+            return 0.0;
+        }
+        double denominator = sameArchetype ? 2.0 * decksPlayed : decksPlayed;
+        return ((double) countU * (double) countV) / denominator;
+    }
+
     public static final class StatsMapper extends Mapper<LongWritable, Text, Text, NullWritable> {
         private final Map<String, Long> nodeCounts = new HashMap<>();
         private long totalOccurrences;
+        private long archetypesPerDeck;
 
         @Override
         protected void setup(Context context) throws IOException {
             Configuration conf = context.getConfiguration();
             totalOccurrences = conf.getLong(NALL_KEY, MIN_TOTAL_OCCURRENCES);
+            long defaultPerDeck = Archetypes.countPerDeck(Config.deckSize(conf), Config.archetypeSizes(conf));
+            archetypesPerDeck = Math.max(1L, conf.getLong(ARCHETYPES_PER_DECK_KEY, defaultPerDeck));
             URI[] cacheFiles = context.getCacheFiles();
             if (cacheFiles == null) {
                 return;
@@ -111,7 +128,8 @@ public final class StatsJob extends Configured implements Tool {
                 context.getCounter(Counters.MISSING_NODE).increment(1L);
                 return;
             }
-            double prediction = (double) countU * (double) countV / (double) totalOccurrences;
+            boolean sameArchetype = pair[0].equals(pair[1]);
+            double prediction = expectedCount(countU, countV, totalOccurrences, archetypesPerDeck, sameArchetype);
             String output = String.join(PAIR_SEPARATOR, pair[0], pair[1], columns[1], columns[2], columns[3],
                     String.valueOf(countU), String.valueOf(countV),
                     String.format(Locale.ROOT, PREDICTION_FORMAT, prediction));
@@ -166,7 +184,9 @@ public final class StatsJob extends Configured implements Tool {
         Path output = new Path(args[2]);
         Path cacheFile = new Path(args[3]);
         long total = mergeNodes(nodesDir, cacheFile);
+        long archetypesPerDeck = Archetypes.countPerDeck(Config.deckSize(conf), Config.archetypeSizes(conf));
         conf.setLong(NALL_KEY, Math.max(total, MIN_TOTAL_OCCURRENCES));
+        conf.setLong(ARCHETYPES_PER_DECK_KEY, archetypesPerDeck);
         Job job = Job.getInstance(conf, "ple-stats");
         job.setJarByClass(StatsJob.class);
         job.setMapperClass(StatsMapper.class);

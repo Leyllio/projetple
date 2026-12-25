@@ -85,6 +85,30 @@ public final class Archetypes {
         return false;
     }
 
+    public static long countPerDeck(int deckSize, int[] sizes) {
+        if (deckSize <= 0 || sizes == null || sizes.length == 0) {
+            return 1L;
+        }
+        boolean[] seen = new boolean[deckSize + 1];
+        long total = 0L;
+        for (int size : sizes) {
+            if (size >= 1 && size <= deckSize && !seen[size]) {
+                seen[size] = true;
+                total += binomial(deckSize, size);
+            }
+        }
+        return total > 0L ? total : 1L;
+    }
+
+    private static long binomial(int n, int k) {
+        int r = Math.min(k, n - k);
+        long result = 1L;
+        for (int i = 1; i <= r; i++) {
+            result = result * (n - r + i) / i;
+        }
+        return result;
+    }
+
     public static String canonical(String first, String second) {
         return first.compareTo(second) <= 0 ? first : second;
     }
