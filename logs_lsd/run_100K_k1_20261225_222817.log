@@ -1,5 +1,0 @@
-Usage: ple.Main <clean|graph|stats|all> ...
-  clean <rawInput> <temporaryLines> <temporaryGames> <output>
-  graph <cleanInput> <nodesOutput> <edgesOutput>
-  stats <nodesDir> <edgesDir> <output> <cacheFile>
-  all <rawInput> <baseOutput>

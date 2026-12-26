@@ -1,0 +1,491 @@
+26/12/25 23:59:20 INFO impl.TimelineReaderClientImpl: Initialized TimelineReader URI=https://lsd-nn-el9-1.iaas.u-bordeaux.fr:8199/ws/v2/timeline/, clusterId=yarn-cluster
+26/12/25 23:59:20 INFO client.AHSProxy: Connecting to Application History server at lsd-nn-el9-1.iaas.u-bordeaux.fr/192.168.12.222:10200
+26/12/25 23:59:20 INFO hdfs.DFSClient: Created token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243160869, maxDate=1798847960869, sequenceNumber=6738, masterKeyId=539 on ha-hdfs:lsdel9
+26/12/25 23:59:21 INFO kms.KMSClientProvider: New token created: (Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243161258, maxDate=1798847961258, sequenceNumber=5538, masterKeyId=867))
+26/12/25 23:59:21 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243160869, maxDate=1798847960869, sequenceNumber=6738, masterKeyId=539)
+26/12/25 23:59:21 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243161258, maxDate=1798847961258, sequenceNumber=5538, masterKeyId=867)
+26/12/25 23:59:21 INFO client.ConfiguredRMFailoverProxyProvider: Failing over to rm2
+26/12/25 23:59:21 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /user/dly/.staging/job_1795163323163_1307
+26/12/25 23:59:21 INFO input.FileInputFormat: Total input files to process : 1
+26/12/25 23:59:22 INFO mapreduce.JobSubmitter: number of splits:1
+26/12/25 23:59:22 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1795163323163_1307
+26/12/25 23:59:22 INFO mapreduce.JobSubmitter: Executing with tokens: [Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243160869, maxDate=1798847960869, sequenceNumber=6738, masterKeyId=539), Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243161258, maxDate=1798847961258, sequenceNumber=5538, masterKeyId=867)]
+26/12/25 23:59:22 INFO conf.Configuration: found resource resource-types.xml at file:/usr/bigtop/3.3.0/etc/hadoop/conf.empty/resource-types.xml
+26/12/25 23:59:22 INFO impl.TimelineClientImpl: Timeline service address: lsd-nn-el9-1.iaas.u-bordeaux.fr:8190
+26/12/25 23:59:23 INFO impl.YarnClientImpl: Submitted application application_1795163323163_1307
+26/12/25 23:59:23 INFO mapreduce.Job: The url to track the job: https://lsd-dn-el9-9.iaas.u-bordeaux.fr:8090/proxy/application_1795163323163_1307/
+26/12/25 23:59:23 INFO mapreduce.Job: Running job: job_1795163323163_1307
+26/12/25 23:59:30 INFO mapreduce.Job: Job job_1795163323163_1307 running in uber mode : false
+26/12/25 23:59:30 INFO mapreduce.Job:  map 0% reduce 0%
+26/12/25 23:59:43 INFO mapreduce.Job:  map 23% reduce 0%
+26/12/25 23:59:46 INFO mapreduce.Job:  map 42% reduce 0%
+26/12/25 23:59:49 INFO mapreduce.Job:  map 59% reduce 0%
+26/12/25 23:59:51 INFO mapreduce.Job:  map 100% reduce 0%
+26/12/26 00:00:00 INFO mapreduce.Job:  map 100% reduce 100%
+26/12/26 00:00:00 INFO mapreduce.Job: Job job_1795163323163_1307 completed successfully
+26/12/26 00:00:00 INFO mapreduce.Job: Counters: 57
+	File System Counters
+		FILE: Number of bytes read=11815884
+		FILE: Number of bytes written=24254403
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=111359248
+		HDFS: Number of bytes written=11226378
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Launched reduce tasks=1
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=70976
+		Total time spent by all reduces in occupied slots (ms)=25160
+		Total time spent by all map tasks (ms)=17744
+		Total time spent by all reduce tasks (ms)=6290
+		Total vcore-milliseconds taken by all map tasks=17744
+		Total vcore-milliseconds taken by all reduce tasks=6290
+		Total megabyte-milliseconds taken by all map tasks=72679424
+		Total megabyte-milliseconds taken by all reduce tasks=25763840
+	Map-Reduce Framework
+		Map input records=200000
+		Map output records=198512
+		Map output bytes=23476818
+		Map output materialized bytes=11815884
+		Input split bytes=130
+		Combine input records=198512
+		Combine output records=98250
+		Reduce input groups=98250
+		Reduce shuffle bytes=11815884
+		Reduce input records=98250
+		Reduce output records=98250
+		Spilled Records=196500
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=1071
+		CPU time spent (ms)=28270
+		Physical memory (bytes) snapshot=3221835776
+		Virtual memory (bytes) snapshot=10559602688
+		Total committed heap usage (bytes)=3731881984
+		Peak Map Physical memory (bytes)=2793656320
+		Peak Map Virtual memory (bytes)=5271621632
+		Peak Reduce Physical memory (bytes)=428179456
+		Peak Reduce Virtual memory (bytes)=5287981056
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=111359118
+	File Output Format Counters 
+		Bytes Written=11226378
+	ple.cleaning.CleaningJob$Counters
+		EXACT_DUPLICATES=100262
+		INVALID_RECORD=1488
+		RAW_LINES=200000
+26/12/26 00:00:00 INFO impl.TimelineReaderClientImpl: Initialized TimelineReader URI=https://lsd-nn-el9-1.iaas.u-bordeaux.fr:8199/ws/v2/timeline/, clusterId=yarn-cluster
+26/12/26 00:00:00 INFO client.AHSProxy: Connecting to Application History server at lsd-nn-el9-1.iaas.u-bordeaux.fr/192.168.12.222:10200
+26/12/26 00:00:00 INFO hdfs.DFSClient: Created token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243200700, maxDate=1798848000700, sequenceNumber=6739, masterKeyId=539 on ha-hdfs:lsdel9
+26/12/26 00:00:00 INFO kms.KMSClientProvider: New token created: (Kind: kms-dt, Service: kms://https@lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243200788, maxDate=1798848000788, sequenceNumber=5539, masterKeyId=868))
+26/12/26 00:00:00 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243200700, maxDate=1798848000700, sequenceNumber=6739, masterKeyId=539)
+26/12/26 00:00:00 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243200788, maxDate=1798848000788, sequenceNumber=5539, masterKeyId=868)
+26/12/26 00:00:00 INFO client.ConfiguredRMFailoverProxyProvider: Failing over to rm2
+26/12/26 00:00:00 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /user/dly/.staging/job_1795163323163_1308
+26/12/26 00:00:01 INFO input.FileInputFormat: Total input files to process : 1
+26/12/26 00:00:01 INFO mapreduce.JobSubmitter: number of splits:1
+26/12/26 00:00:01 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1795163323163_1308
+26/12/26 00:00:01 INFO mapreduce.JobSubmitter: Executing with tokens: [Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243200700, maxDate=1798848000700, sequenceNumber=6739, masterKeyId=539), Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243200788, maxDate=1798848000788, sequenceNumber=5539, masterKeyId=868)]
+26/12/26 00:00:01 INFO impl.TimelineClientImpl: Timeline service address: lsd-nn-el9-1.iaas.u-bordeaux.fr:8190
+26/12/26 00:00:02 INFO impl.YarnClientImpl: Submitted application application_1795163323163_1308
+26/12/26 00:00:02 INFO mapreduce.Job: The url to track the job: https://lsd-dn-el9-9.iaas.u-bordeaux.fr:8090/proxy/application_1795163323163_1308/
+26/12/26 00:00:02 INFO mapreduce.Job: Running job: job_1795163323163_1308
+26/12/26 00:00:10 INFO mapreduce.Job: Job job_1795163323163_1308 running in uber mode : false
+26/12/26 00:00:10 INFO mapreduce.Job:  map 0% reduce 0%
+26/12/26 00:00:19 INFO mapreduce.Job:  map 100% reduce 0%
+26/12/26 00:00:28 INFO mapreduce.Job:  map 100% reduce 100%
+26/12/26 00:00:29 INFO mapreduce.Job: Job job_1795163323163_1308 completed successfully
+26/12/26 00:00:30 INFO mapreduce.Job: Counters: 56
+	File System Counters
+		FILE: Number of bytes read=23485163
+		FILE: Number of bytes written=47592903
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=11226510
+		HDFS: Number of bytes written=17933932
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Launched reduce tasks=1
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=26672
+		Total time spent by all reduces in occupied slots (ms)=28204
+		Total time spent by all map tasks (ms)=6668
+		Total time spent by all reduce tasks (ms)=7051
+		Total vcore-milliseconds taken by all map tasks=6668
+		Total vcore-milliseconds taken by all reduce tasks=7051
+		Total megabyte-milliseconds taken by all map tasks=27312128
+		Total megabyte-milliseconds taken by all reduce tasks=28880896
+	Map-Reduce Framework
+		Map input records=98250
+		Map output records=157067
+		Map output bytes=23171023
+		Map output materialized bytes=23485163
+		Input split bytes=132
+		Combine input records=0
+		Combine output records=0
+		Reduce input groups=156955
+		Reduce shuffle bytes=23485163
+		Reduce input records=157067
+		Reduce output records=156955
+		Spilled Records=314134
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=421
+		CPU time spent (ms)=9850
+		Physical memory (bytes) snapshot=3075821568
+		Virtual memory (bytes) snapshot=10546712576
+		Total committed heap usage (bytes)=3319267328
+		Peak Map Physical memory (bytes)=2731302912
+		Peak Map Virtual memory (bytes)=5258219520
+		Peak Reduce Physical memory (bytes)=344518656
+		Peak Reduce Virtual memory (bytes)=5288493056
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=11226378
+	File Output Format Counters 
+		Bytes Written=17933932
+	ple.cleaning.CleaningJob$Counters
+		CLEAN_RECORDS=156955
+		GAME_DUPLICATES=112
+26/12/26 00:00:30 INFO impl.TimelineReaderClientImpl: Initialized TimelineReader URI=https://lsd-nn-el9-1.iaas.u-bordeaux.fr:8199/ws/v2/timeline/, clusterId=yarn-cluster
+26/12/26 00:00:30 INFO client.AHSProxy: Connecting to Application History server at lsd-nn-el9-1.iaas.u-bordeaux.fr/192.168.12.222:10200
+26/12/26 00:00:30 INFO hdfs.DFSClient: Created token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243230142, maxDate=1798848030142, sequenceNumber=6740, masterKeyId=539 on ha-hdfs:lsdel9
+26/12/26 00:00:30 INFO kms.KMSClientProvider: New token created: (Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243230206, maxDate=1798848030206, sequenceNumber=5540, masterKeyId=867))
+26/12/26 00:00:30 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243230142, maxDate=1798848030142, sequenceNumber=6740, masterKeyId=539)
+26/12/26 00:00:30 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243230206, maxDate=1798848030206, sequenceNumber=5540, masterKeyId=867)
+26/12/26 00:00:30 INFO client.ConfiguredRMFailoverProxyProvider: Failing over to rm2
+26/12/26 00:00:30 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /user/dly/.staging/job_1795163323163_1309
+26/12/26 00:00:30 INFO input.FileInputFormat: Total input files to process : 1
+26/12/26 00:00:30 INFO mapreduce.JobSubmitter: number of splits:1
+26/12/26 00:00:30 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1795163323163_1309
+26/12/26 00:00:30 INFO mapreduce.JobSubmitter: Executing with tokens: [Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243230142, maxDate=1798848030142, sequenceNumber=6740, masterKeyId=539), Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243230206, maxDate=1798848030206, sequenceNumber=5540, masterKeyId=867)]
+26/12/26 00:00:31 INFO impl.TimelineClientImpl: Timeline service address: lsd-nn-el9-1.iaas.u-bordeaux.fr:8190
+26/12/26 00:00:31 INFO impl.YarnClientImpl: Submitted application application_1795163323163_1309
+26/12/26 00:00:31 INFO mapreduce.Job: The url to track the job: https://lsd-dn-el9-9.iaas.u-bordeaux.fr:8090/proxy/application_1795163323163_1309/
+26/12/26 00:00:31 INFO mapreduce.Job: Running job: job_1795163323163_1309
+26/12/26 00:00:39 INFO mapreduce.Job: Job job_1795163323163_1309 running in uber mode : false
+26/12/26 00:00:39 INFO mapreduce.Job:  map 0% reduce 0%
+26/12/26 00:00:48 INFO mapreduce.Job:  map 100% reduce 0%
+26/12/26 00:00:58 INFO mapreduce.Job:  map 100% reduce 100%
+26/12/26 00:00:59 INFO mapreduce.Job: Job job_1795163323163_1309 completed successfully
+26/12/26 00:00:59 INFO mapreduce.Job: Counters: 56
+	File System Counters
+		FILE: Number of bytes read=23468425
+		FILE: Number of bytes written=47559431
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=17934064
+		HDFS: Number of bytes written=11217697
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Launched reduce tasks=1
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=27016
+		Total time spent by all reduces in occupied slots (ms)=25880
+		Total time spent by all map tasks (ms)=6754
+		Total time spent by all reduce tasks (ms)=6470
+		Total vcore-milliseconds taken by all map tasks=6754
+		Total vcore-milliseconds taken by all reduce tasks=6470
+		Total megabyte-milliseconds taken by all map tasks=27664384
+		Total megabyte-milliseconds taken by all reduce tasks=26501120
+	Map-Reduce Framework
+		Map input records=156955
+		Map output records=156955
+		Map output bytes=23154509
+		Map output materialized bytes=23468425
+		Input split bytes=132
+		Combine input records=0
+		Combine output records=0
+		Reduce input groups=98174
+		Reduce shuffle bytes=23468425
+		Reduce input records=156955
+		Reduce output records=98174
+		Spilled Records=313910
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=420
+		CPU time spent (ms)=9070
+		Physical memory (bytes) snapshot=3172982784
+		Virtual memory (bytes) snapshot=10547994624
+		Total committed heap usage (bytes)=3412590592
+		Peak Map Physical memory (bytes)=2734120960
+		Peak Map Virtual memory (bytes)=5260066816
+		Peak Reduce Physical memory (bytes)=438861824
+		Peak Reduce Virtual memory (bytes)=5287927808
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=17933932
+	File Output Format Counters 
+		Bytes Written=11217697
+	ple.cleaning.CleaningJob$Counters
+		CLEAN_RECORDS=98174
+		GAME_DUPLICATES=58781
+26/12/26 00:00:59 INFO impl.TimelineReaderClientImpl: Initialized TimelineReader URI=https://lsd-nn-el9-1.iaas.u-bordeaux.fr:8199/ws/v2/timeline/, clusterId=yarn-cluster
+26/12/26 00:00:59 INFO client.AHSProxy: Connecting to Application History server at lsd-nn-el9-1.iaas.u-bordeaux.fr/192.168.12.222:10200
+26/12/26 00:00:59 INFO hdfs.DFSClient: Created token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243259330, maxDate=1798848059330, sequenceNumber=6741, masterKeyId=539 on ha-hdfs:lsdel9
+26/12/26 00:00:59 INFO kms.KMSClientProvider: New token created: (Kind: kms-dt, Service: kms://https@lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243259402, maxDate=1798848059402, sequenceNumber=5541, masterKeyId=868))
+26/12/26 00:00:59 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243259330, maxDate=1798848059330, sequenceNumber=6741, masterKeyId=539)
+26/12/26 00:00:59 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243259402, maxDate=1798848059402, sequenceNumber=5541, masterKeyId=868)
+26/12/26 00:00:59 INFO client.ConfiguredRMFailoverProxyProvider: Failing over to rm2
+26/12/26 00:00:59 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /user/dly/.staging/job_1795163323163_1310
+26/12/26 00:00:59 INFO input.FileInputFormat: Total input files to process : 1
+26/12/26 00:00:59 INFO mapreduce.JobSubmitter: number of splits:1
+26/12/26 00:01:00 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1795163323163_1310
+26/12/26 00:01:00 INFO mapreduce.JobSubmitter: Executing with tokens: [Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243259330, maxDate=1798848059330, sequenceNumber=6741, masterKeyId=539), Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243259402, maxDate=1798848059402, sequenceNumber=5541, masterKeyId=868)]
+26/12/26 00:01:00 INFO impl.TimelineClientImpl: Timeline service address: lsd-nn-el9-1.iaas.u-bordeaux.fr:8190
+26/12/26 00:01:00 INFO impl.YarnClientImpl: Submitted application application_1795163323163_1310
+26/12/26 00:01:00 INFO mapreduce.Job: The url to track the job: https://lsd-dn-el9-9.iaas.u-bordeaux.fr:8090/proxy/application_1795163323163_1310/
+26/12/26 00:01:00 INFO impl.TimelineReaderClientImpl: Initialized TimelineReader URI=https://lsd-nn-el9-1.iaas.u-bordeaux.fr:8199/ws/v2/timeline/, clusterId=yarn-cluster
+26/12/26 00:01:00 INFO client.AHSProxy: Connecting to Application History server at lsd-nn-el9-1.iaas.u-bordeaux.fr/192.168.12.222:10200
+26/12/26 00:01:00 INFO hdfs.DFSClient: Created token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243260858, maxDate=1798848060858, sequenceNumber=6742, masterKeyId=539 on ha-hdfs:lsdel9
+26/12/26 00:01:00 INFO kms.KMSClientProvider: New token created: (Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243260899, maxDate=1798848060899, sequenceNumber=5542, masterKeyId=867))
+26/12/26 00:01:00 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243260858, maxDate=1798848060858, sequenceNumber=6742, masterKeyId=539)
+26/12/26 00:01:00 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243260899, maxDate=1798848060899, sequenceNumber=5542, masterKeyId=867)
+26/12/26 00:01:00 INFO client.ConfiguredRMFailoverProxyProvider: Failing over to rm2
+26/12/26 00:01:00 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /user/dly/.staging/job_1795163323163_1311
+26/12/26 00:01:01 INFO input.FileInputFormat: Total input files to process : 1
+26/12/26 00:01:01 INFO mapreduce.JobSubmitter: number of splits:1
+26/12/26 00:01:01 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1795163323163_1311
+26/12/26 00:01:01 INFO mapreduce.JobSubmitter: Executing with tokens: [Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243260858, maxDate=1798848060858, sequenceNumber=6742, masterKeyId=539), Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243260899, maxDate=1798848060899, sequenceNumber=5542, masterKeyId=867)]
+26/12/26 00:01:01 INFO impl.TimelineClientImpl: Timeline service address: lsd-nn-el9-1.iaas.u-bordeaux.fr:8190
+26/12/26 00:01:02 INFO impl.YarnClientImpl: Submitted application application_1795163323163_1311
+26/12/26 00:01:02 INFO mapreduce.Job: The url to track the job: https://lsd-dn-el9-9.iaas.u-bordeaux.fr:8090/proxy/application_1795163323163_1311/
+26/12/26 00:01:02 INFO mapreduce.Job: Running job: job_1795163323163_1310
+26/12/26 00:01:08 INFO mapreduce.Job: Job job_1795163323163_1310 running in uber mode : false
+26/12/26 00:01:08 INFO mapreduce.Job:  map 0% reduce 0%
+26/12/26 00:01:18 INFO mapreduce.Job:  map 100% reduce 0%
+26/12/26 00:01:25 INFO mapreduce.Job:  map 100% reduce 100%
+26/12/26 00:01:26 INFO mapreduce.Job: Job job_1795163323163_1310 completed successfully
+26/12/26 00:01:26 INFO mapreduce.Job: Counters: 55
+	File System Counters
+		FILE: Number of bytes read=3515
+		FILE: Number of bytes written=629887
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=11217825
+		HDFS: Number of bytes written=1887
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Launched reduce tasks=1
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=34100
+		Total time spent by all reduces in occupied slots (ms)=18272
+		Total time spent by all map tasks (ms)=8525
+		Total time spent by all reduce tasks (ms)=4568
+		Total vcore-milliseconds taken by all map tasks=8525
+		Total vcore-milliseconds taken by all reduce tasks=4568
+		Total megabyte-milliseconds taken by all map tasks=34918400
+		Total megabyte-milliseconds taken by all reduce tasks=18710528
+	Map-Reduce Framework
+		Map input records=98174
+		Map output records=1570784
+		Map output bytes=42411168
+		Map output materialized bytes=3515
+		Input split bytes=128
+		Combine input records=1570784
+		Combine output records=121
+		Reduce input groups=121
+		Reduce shuffle bytes=3515
+		Reduce input records=121
+		Reduce output records=121
+		Spilled Records=242
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=522
+		CPU time spent (ms)=9800
+		Physical memory (bytes) snapshot=3163607040
+		Virtual memory (bytes) snapshot=10537336832
+		Total committed heap usage (bytes)=3348627456
+		Peak Map Physical memory (bytes)=2785816576
+		Peak Map Virtual memory (bytes)=5252239360
+		Peak Reduce Physical memory (bytes)=377790464
+		Peak Reduce Virtual memory (bytes)=5285097472
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=11217697
+	File Output Format Counters 
+		Bytes Written=1887
+	ple.graph.GraphJob$Counters
+		NODE_EMISSIONS=1570784
+26/12/26 00:01:26 INFO mapreduce.Job: Running job: job_1795163323163_1311
+26/12/26 00:01:27 INFO mapreduce.Job: Job job_1795163323163_1311 running in uber mode : false
+26/12/26 00:01:27 INFO mapreduce.Job:  map 100% reduce 0%
+26/12/26 00:01:35 INFO mapreduce.Job:  map 100% reduce 100%
+26/12/26 00:01:35 INFO mapreduce.Job: Job job_1795163323163_1311 completed successfully
+26/12/26 00:01:35 INFO mapreduce.Job: Counters: 55
+	File System Counters
+		FILE: Number of bytes read=236006
+		FILE: Number of bytes written=1094869
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=11217825
+		HDFS: Number of bytes written=131088
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Launched reduce tasks=1
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=57840
+		Total time spent by all reduces in occupied slots (ms)=22392
+		Total time spent by all map tasks (ms)=14460
+		Total time spent by all reduce tasks (ms)=5598
+		Total vcore-milliseconds taken by all map tasks=14460
+		Total vcore-milliseconds taken by all reduce tasks=5598
+		Total megabyte-milliseconds taken by all map tasks=59228160
+		Total megabyte-milliseconds taken by all reduce tasks=22929408
+	Map-Reduce Framework
+		Map input records=98174
+		Map output records=6283136
+		Map output bytes=188494080
+		Map output materialized bytes=236006
+		Input split bytes=128
+		Combine input records=6283136
+		Combine output records=7375
+		Reduce input groups=7375
+		Reduce shuffle bytes=236006
+		Reduce input records=7375
+		Reduce output records=7375
+		Spilled Records=14750
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=837
+		CPU time spent (ms)=18160
+		Physical memory (bytes) snapshot=3129081856
+		Virtual memory (bytes) snapshot=10546872320
+		Total committed heap usage (bytes)=3649044480
+		Peak Map Physical memory (bytes)=2752307200
+		Peak Map Virtual memory (bytes)=5258964992
+		Peak Reduce Physical memory (bytes)=376774656
+		Peak Reduce Virtual memory (bytes)=5287907328
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=11217697
+	File Output Format Counters 
+		Bytes Written=131088
+	ple.graph.GraphJob$Counters
+		EDGE_EMISSIONS=6283136
+26/12/26 00:01:35 INFO impl.TimelineReaderClientImpl: Initialized TimelineReader URI=https://lsd-nn-el9-1.iaas.u-bordeaux.fr:8199/ws/v2/timeline/, clusterId=yarn-cluster
+26/12/26 00:01:35 INFO client.AHSProxy: Connecting to Application History server at lsd-nn-el9-1.iaas.u-bordeaux.fr/192.168.12.222:10200
+26/12/26 00:01:35 INFO hdfs.DFSClient: Created token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243295421, maxDate=1798848095421, sequenceNumber=6743, masterKeyId=539 on ha-hdfs:lsdel9
+26/12/26 00:01:35 INFO kms.KMSClientProvider: New token created: (Kind: kms-dt, Service: kms://https@lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243295467, maxDate=1798848095467, sequenceNumber=5543, masterKeyId=868))
+26/12/26 00:01:35 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243295421, maxDate=1798848095421, sequenceNumber=6743, masterKeyId=539)
+26/12/26 00:01:35 INFO security.TokenCache: Got dt for hdfs://lsdel9; Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243295467, maxDate=1798848095467, sequenceNumber=5543, masterKeyId=868)
+26/12/26 00:01:35 INFO client.ConfiguredRMFailoverProxyProvider: Failing over to rm2
+26/12/26 00:01:35 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /user/dly/.staging/job_1795163323163_1312
+26/12/26 00:01:35 INFO input.FileInputFormat: Total input files to process : 1
+26/12/26 00:01:36 INFO mapreduce.JobSubmitter: number of splits:1
+26/12/26 00:01:36 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1795163323163_1312
+26/12/26 00:01:36 INFO mapreduce.JobSubmitter: Executing with tokens: [Kind: HDFS_DELEGATION_TOKEN, Service: ha-hdfs:lsdel9, Ident: (token for dly: HDFS_DELEGATION_TOKEN owner=dly@LSD.NOVALOCAL, renewer=yarn, realUser=, issueDate=1798243295421, maxDate=1798848095421, sequenceNumber=6743, masterKeyId=539), Kind: kms-dt, Service: kms://https@lsd-db-1.iaas.u-bordeaux.fr;lsd-nn-el9-1.iaas.u-bordeaux.fr:9393/kms, Ident: (kms-dt owner=dly, renewer=yarn, realUser=, issueDate=1798243295467, maxDate=1798848095467, sequenceNumber=5543, masterKeyId=868)]
+26/12/26 00:01:36 INFO impl.TimelineClientImpl: Timeline service address: lsd-nn-el9-1.iaas.u-bordeaux.fr:8190
+26/12/26 00:01:36 INFO impl.YarnClientImpl: Submitted application application_1795163323163_1312
+26/12/26 00:01:36 INFO mapreduce.Job: The url to track the job: https://lsd-dn-el9-9.iaas.u-bordeaux.fr:8090/proxy/application_1795163323163_1312/
+26/12/26 00:01:36 INFO mapreduce.Job: Running job: job_1795163323163_1312
+26/12/26 00:01:49 INFO mapreduce.Job: Job job_1795163323163_1312 running in uber mode : false
+26/12/26 00:01:49 INFO mapreduce.Job:  map 0% reduce 0%
+26/12/26 00:01:56 INFO mapreduce.Job:  map 100% reduce 0%
+26/12/26 00:01:57 INFO mapreduce.Job: Job job_1795163323163_1312 completed successfully
+26/12/26 00:01:57 INFO mapreduce.Job: Counters: 37
+	File System Counters
+		FILE: Number of bytes read=0
+		FILE: Number of bytes written=311836
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=132244
+		HDFS: Number of bytes written=272083
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=19908
+		Total time spent by all reduces in occupied slots (ms)=0
+		Total time spent by all map tasks (ms)=4977
+		Total vcore-milliseconds taken by all map tasks=4977
+		Total megabyte-milliseconds taken by all map tasks=20385792
+	Map-Reduce Framework
+		Map input records=7375
+		Map output records=7375
+		Input split bytes=128
+		Spilled Records=0
+		Failed Shuffles=0
+		Merged Map outputs=0
+		GC time elapsed (ms)=71
+		CPU time spent (ms)=1520
+		Physical memory (bytes) snapshot=347754496
+		Virtual memory (bytes) snapshot=5258231808
+		Total committed heap usage (bytes)=415760384
+		Peak Map Physical memory (bytes)=347754496
+		Peak Map Virtual memory (bytes)=5258231808
+	File Input Format Counters 
+		Bytes Read=131088
+	File Output Format Counters 
+		Bytes Written=272083
+	ple.stats.StatsJob$Counters
+		CACHE_FILES=1
+		EDGE_LINES=7375
+		LOADED_NODES=121
+		STATS_ROWS=7375
