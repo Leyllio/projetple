@@ -14,7 +14,7 @@ statistiques observé/prévu et analyse locale.
 - `my_run_pipeline.sh` — script générique d'exécution sur LSD
 - `data/sample.jsonl` — petit jeu synthétique générique pour les tests unitaires
 - `data/sample_raw.jsonl` — extrait au format réel de `raw_data.json`
-- `report/rapport.md`, `slides/PLE_oral_matchmaking.pptx` — livrables écrits
+- `report/rapport.md`, `slides/PLE_oral_matchmaking.pptx`, `slides/PLE_oral_matchmaking.pdf` — livrables écrits
 
 ## Construction
 
