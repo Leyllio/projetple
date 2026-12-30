@@ -122,7 +122,7 @@ L’ensemble des 6 jeux de données disponibles sur HDFS (`100K`, `200K`, `500K`
 | `full` | `1` | 37 804 227 | 37 567 151 | 604 | 14 965.7 | 31.34 Go | 7.21 Go | 20.94 Go | 7 381 | 0 |
 | `full` | `8` | 37 804 227 | 37 567 151 | 650 | 13 557.4 | 38.03 Go | 11.11 Go | 24.62 Go | 31 182 348 | 0 |
 
-![Benchmarks MapReduce — temps d’exécution par phase et volumes E/S cumulés](../data/generated/benchmark_k1.png)
+![Benchmarks MapReduce — temps d’exécution par phase et volumes E/S cumulés](../data/graphiques/benchmark_k1.png)
 
 ### Détail des 6 jobs sur le master dataset (`full`, comparaison `k=1` vs `k=8`)
 
@@ -205,7 +205,7 @@ La formule brute introduisait donc un biais multiplicatif purement mathématique
 
 Sur les **37 567 151 parties propres** ([stats_full_k1.csv](../data/generated/stats_full_k1.csv)), les 7 381 couples de cartes s’alignent remarquablement sur la diagonale d’égalité `observé = attendu` (`pente = 1.008203`, `R² = 0.995241`) :
 
-![Matchmaking Clash Royale — observé vs attendu sur le master dataset (37,8 M lignes, k=1)](../data/generated/resultat_full_k1.png)
+![Matchmaking Clash Royale — observé vs attendu sur le master dataset (37,8 M lignes, k=1)](../data/graphiques/resultat_full_k1.png)
 
 Les 5 plus grands écarts absolus sur `full` sont :
 - `37;40` : prévu `2 719 630,7`, observé `3 200 526` (`+480 895`, **+17,7 %**) ;
@@ -218,13 +218,13 @@ Les 5 plus grands écarts absolus sur `full` sont :
 
 L’extension aux sous-decks de 2 cartes sur `100K` produit **9 462 992 couples observés** et confirme la même tendance linéaire (`y = 1.017x + 0.243`, `R² = 0.970`, `χ²/ddl = 3.40`) :
 
-![Matchmaking Clash Royale — observé vs attendu sur 100K avec k=2 (9,46 M couples)](../data/generated/resultat_100K_k2.png)
+![Matchmaking Clash Royale — observé vs attendu sur 100K avec k=2 (9,46 M couples)](../data/graphiques/resultat_100K_k2.png)
 
 ### Focus sur les decks complets (`full`, `k=8`)
 
 Sur les **37 567 151 parties propres**, l’analyse des decks complets ([stats_full_k8_resume.md](../data/generated/stats_full_k8_resume.md)) dénombre **13 190 816 decks distincts** et **31 182 348 paires distinctes observées** :
 
-![Matchmaking Clash Royale — observé vs attendu sur le master dataset avec k=8 (31,18 M paires de decks complets)](../data/generated/resultat_full_k8.png)
+![Matchmaking Clash Royale — observé vs attendu sur le master dataset avec k=8 (31,18 M paires de decks complets)](../data/graphiques/resultat_full_k8.png)
 
 Deux effets caractéristiques des données creuses (*sparse*) apparaissent nettement en `k=8` :
 - **Ordonnée proche de 1 (`0.984`) et prévision moyenne faible (`0.183`)** : ~83 % des parties correspondent à une paire de decks rencontrée une seule fois (`observé >= 1`), tandis que toutes les paires jamais rencontrées (`observé = 0`) ne figurent pas dans `edges/` (**troncature à zéro**).
