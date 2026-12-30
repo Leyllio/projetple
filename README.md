@@ -11,7 +11,7 @@ statistiques observé/prévu et analyse locale.
 - `src/main/java/ple/common/JsonGameParser.java` — extraction tolerant du schéma JSON
 - `python/analyse.py` — partie IV, nuage de points, régression linéaire et test χ²
 - `python/parse_benchmark.py` — extraction des métriques de benchmark (temps, E/S Map/Reduce, graphiques) depuis les logs Hadoop
-- `my_deploy_lsd.sh`, `my_run_pipeline.sh` — scripts génériques de déploiement et d'exécution sur LSD
+- `my_run_pipeline.sh` — script générique d'exécution sur LSD
 - `data/sample.jsonl` — petit jeu synthétique générique pour les tests unitaires
 - `data/sample_raw.jsonl` — extrait au format réel de `raw_data.json`
 - `report/rapport.md`, `slides/slides.md` — livrables écrits
@@ -29,8 +29,11 @@ Le jar produit est `target/ple-projet.jar`.
 ### Pipeline via le script générique (`./my_run_pipeline.sh`)
 
 ```bash
-# 1. En local : construction (si nécessaire) et transfert du jar et du script sur LSD
-./my_deploy_lsd.sh <TON_LOGIN>@lsd
+# 1. En local : construction du jar et transfert avec le script sur LSD
+mvn test package
+ssh -o ForwardX11=no <TON_LOGIN>@lsd "mkdir -p ~/projetPLE/logs"
+scp target/ple-projet.jar my_run_pipeline.sh <TON_LOGIN>@lsd:~/projetPLE/
+ssh -o ForwardX11=no <TON_LOGIN>@lsd "chmod +x ~/projetPLE/my_run_pipeline.sh"
 
 # 2. Sur LSD : exécution sur la taille souhaitée (100K, 200K, 500K, 1M, 10M, full) et taille k
 ssh -o ForwardX11=no <TON_LOGIN>@lsd
