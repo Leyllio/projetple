@@ -1,5 +1,7 @@
 # Projet PLE 2025-2026 — Analyse des match-ups Clash Royale
 
+### Mathéo Petry, Duc Huy LY 
+
 ## 1. Objectif
 
 Le sujet demande de vérifier si le choix de l’adversaire en matchmaking est aléatoire, donc uniforme compte tenu des fréquences d’utilisation des decks. Pour chaque couple d’archétypes `(u, v)`, on compare le nombre de rencontres observé au nombre attendu sous l’hypothèse d’indépendance :
@@ -171,6 +173,7 @@ Sur les 4 lignes réelles de `data/sample_raw.jsonl` (2 parties propres, 24 nœu
 Lors d’une première exécution sur `raw_data_1M.json` (2 décembre 2026, archive [stats_1M.csv](../data/generated/stats_1M.csv)), `StatsJob` appliquait la formule brute `countU * countV / N_all`. Les indicateurs obtenus semblaient rejeter massivement l’uniformité (`pente = 7.693081`, `R² = 0.973548`, `χ²/ddl = 52 055.10`), avec les 5 plus gros outliers tous situés sur les auto-matchs (`69;69`, `5b;5b`, `65;65`, `0a;0a`, `5a;5a`).
 
 **Cause mathématique.** Pour des archétypes de taille $k$ avec $m = \sum_{k \in \text{sizes}} \binom{8}{k}$ archétypes générés par deck ($m = 8$ pour $k = 1$), on a $N_{\text{all}} = 2G \cdot m$ occurrences pour $2G$ decks joués, et `GraphJob` agrège les arêtes de façon **non orientée** :
+
 - pour $u \neq v$, les deux orientations `u vs v` et `v vs u` sont fusionnées : $\mathbb{E}[N_{\text{obs}}(u,v)] = 2G \cdot \frac{N(u)}{2G} \cdot \frac{N(v)}{2G} = \frac{m \cdot N(u) N(v)}{N_{\text{all}}}$ ;
 - pour $u = v$ (auto-match), il n’y a pas de facteur 2 de symétrie : $\mathbb{E}[N_{\text{obs}}(u,u)] = G \cdot \left(\frac{N(u)}{2G}\right)^2 = \frac{m \cdot N(u)^2}{2 N_{\text{all}}}$.
 
@@ -208,6 +211,7 @@ Sur les **37 567 151 parties propres** ([stats_full_k1.csv](../data/generated/st
 ![Matchmaking Clash Royale — observé vs attendu sur le master dataset (37,8 M lignes, k=1)](../data/graphiques/resultat_full_k1.png)
 
 Les 5 plus grands écarts absolus sur `full` sont :
+
 - `37;40` : prévu `2 719 630,7`, observé `3 200 526` (`+480 895`, **+17,7 %**) ;
 - `40;69` : prévu `2 125 296,0`, observé `1 768 817` (`-356 479`, **-16,8 %**) ;
 - `69;7d` : prévu `330 479,7`, observé `695 689` (`+365 209`, **+110,5 %**) ;
@@ -227,6 +231,7 @@ Sur les **37 567 151 parties propres**, l’analyse des decks complets ([stats_f
 ![Matchmaking Clash Royale — observé vs attendu sur le master dataset avec k=8 (31,18 M paires de decks complets)](../data/graphiques/resultat_full_k8.png)
 
 Deux effets caractéristiques des données creuses (*sparse*) apparaissent nettement en `k=8` :
+
 - **Ordonnée proche de 1 (`0.984`) et prévision moyenne faible (`0.183`)** : ~83 % des parties correspondent à une paire de decks rencontrée une seule fois (`observé >= 1`), tandis que toutes les paires jamais rencontrées (`observé = 0`) ne figurent pas dans `edges/` (**troncature à zéro**).
 - **Pente supérieure à 1 (`1.204`, `R² = 0.864`) tirée par les decks « méta »** : 4 des 5 plus grands outliers absolus impliquent le même deck très populaire `0a,1e,3b,45,4d,65,68,6c` (en auto-match : prévu `3 808,7`, observé `7 388`, soit **×1,94** ; contre trois autres decks méta : **×1,7 à ×2,2**). Les decks méta de haut niveau se concentrent dans les mêmes ligues/trophées et s’affrontent donc plus souvent entre eux que ne le prédit une moyenne calculée sur toute la population des joueurs.
 
